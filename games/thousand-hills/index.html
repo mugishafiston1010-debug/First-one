@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thousand Hills</title>
+<meta name="claude:search" content="A realistic 3D racing game set on a winding mountain road above Lake Kivu in Rwanda. The player races a concept sports car against five rivals or chases a ghost lap, at golden hour, midday or in evening rain. Works with keyboard, gamepad or touch. Similar to Forza Horizon or Need for Speed.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0d1a20">
+<style>
+@font-face{font-family:"Saira Condensed";font-weight:500;src:url(vendor/saira-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Saira Condensed";font-weight:700;src:url(vendor/saira-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Saira Condensed";font-weight:800;src:url(vendor/saira-condensed-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:Saira;font-weight:400;src:url(vendor/saira-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Saira;font-weight:600;src:url(vendor/saira-latin-600-normal.woff2) format("woff2")}
+:root{color-scheme:dark;--sun:#fad201;--lake:#00a1de;--ink:#101a1f;--glass:rgba(10,20,26,.58);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:#0d1a20;color:#fff;font:16px/1.45 Saira,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;inset:0;outline:0;touch-action:none}#view{width:100%;height:100%;display:block}
+h1,h2,b,button,.num{font-family:"Saira Condensed",Impact,sans-serif}
+button{font-weight:700;font-size:18px;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0 14px;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.screen{position:fixed;inset:0;padding:calc(28px + var(--t)) calc(32px + var(--r)) calc(26px + var(--b)) calc(32px + var(--l))}
+/* menu */
+#menu{display:grid;grid-template-columns:minmax(0,370px);align-content:space-between;background:linear-gradient(90deg,rgba(6,14,19,.74),rgba(6,14,19,.42) 30%,transparent 56%);overflow-y:auto;scrollbar-width:none}
+#menu h1{margin:0;font-weight:800;font-size:clamp(46px,8.6vh,92px);line-height:.88;letter-spacing:-.01em;text-shadow:0 2px 26px rgba(0,0,0,.35)}
+#menu header p{margin:12px 0 0;max-width:34ch;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+.set{display:grid;gap:12px;margin:18px 0}
+.set label,.lab{display:block;font-size:14px;margin-bottom:4px;opacity:.92}
+.seg{display:flex;background:var(--glass);border-radius:6px;padding:3px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.seg button{flex:1;border-radius:4px;padding:0 8px;white-space:nowrap;font-size:17px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#paints{display:flex;gap:8px}#paints button{width:44px;padding:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.62),transparent 34%),var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}#paints button[aria-pressed=true]{box-shadow:0 0 0 3px rgba(8,18,24,.8),0 0 0 6px #fff}
+.main{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cta{background:var(--sun);color:var(--ink);font-weight:800;font-size:27px;min-height:60px;padding:0 34px;border-radius:6px;flex:1 1 200px;transition:transform .15s}.cta:hover{transform:translateY(-2px)}
+.quiet{background:var(--glass);border-radius:6px;min-height:60px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#pb{margin:10px 0 0;font-size:15px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+#opts{background:rgba(8,18,24,.86);border-radius:8px;padding:14px;display:grid;gap:12px;font-size:14.5px}
+#opts p{margin:0}#opts .quiet{min-height:44px;background:rgba(255,255,255,.14)}#opts a{color:#8fd6f3}
+/* driving display */
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 14px rgba(0,0,0,.35)}
+#hud>*{position:absolute}#hud button{pointer-events:auto}
+#tl{left:calc(28px + var(--l));top:calc(20px + var(--t));display:flex;align-items:flex-start;gap:22px}
+#tl div{line-height:1}#tl .num{font-weight:800;font-size:62px;line-height:.86;display:flex;align-items:baseline;gap:3px}#tl .num small{font-size:26px;font-weight:700;opacity:.85}#tl span.k{font-size:14px;display:block;margin-bottom:4px}
+#hud[data-mode=trial] #pw{display:none}#hud[data-mode=trial] .r{display:none}#hud[data-mode=race] .q{display:none}
+#hud .mid{font-size:38px!important;font-weight:700!important;line-height:1!important}
+#tr{right:calc(24px + var(--r));top:calc(16px + var(--t));display:flex;gap:6px}#tr button{background:var(--glass);border-radius:6px;font-size:16px;text-shadow:none}
+#gap{top:calc(24px + var(--t));left:50%;transform:translateX(-50%);font-weight:600;white-space:nowrap;font-size:17px}
+#msg{left:0;right:0;top:25%;text-align:center;font:800 64px/1 "Saira Condensed",sans-serif}#msg.count{font-size:min(28vh,190px)}#msg.pop{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{from{transform:scale(1.5);opacity:0}}
+#wrong{left:50%;top:44%;transform:translateX(-50%);background:#c21a1a;padding:8px 22px;border-radius:6px;font:800 34px/1.1 "Saira Condensed";text-shadow:none;white-space:nowrap}
+#hint{left:50%;bottom:calc(26% + var(--b));transform:translateX(-50%);background:rgba(8,18,24,.8);padding:10px 18px;border-radius:6px;opacity:0;transition:opacity .4s;text-shadow:none;width:max-content;max-width:min(560px,88vw);text-align:center}#hint.on{opacity:1}
+#map{left:calc(22px + var(--l));bottom:calc(18px + var(--b));width:176px;height:176px;-webkit-mask:radial-gradient(circle,#000 58%,transparent 71%);mask:radial-gradient(circle,#000 58%,transparent 71%)}
+#br{right:calc(30px + var(--r));bottom:calc(22px + var(--b));width:236px;text-align:right}
+#br .row{display:flex;align-items:flex-end;justify-content:flex-end;gap:12px}#spd{font:800 104px/.78 "Saira Condensed";letter-spacing:-.02em;font-variant-numeric:tabular-nums}#br .side{display:grid;justify-items:start;line-height:1;gap:5px}#gear{font:800 40px/.8 "Saira Condensed";color:var(--sun)}#br .side span{font-size:15px}
+#rev{--f:0;height:9px;margin-top:14px;border-radius:2px;background:linear-gradient(90deg,#fff calc(var(--f)*100%),rgba(255,255,255,.24) 0);box-shadow:0 1px 8px rgba(0,0,0,.35)}#rev.red{background:linear-gradient(90deg,#ff3b28 calc(var(--f)*100%),rgba(255,255,255,.24) 0)}
+#boost{height:9px;margin-top:6px;border-radius:2px;background:rgba(255,255,255,.24);overflow:hidden;box-shadow:0 1px 8px rgba(0,0,0,.35)}#boost i{display:block;height:100%;background:var(--lake);transform-origin:left}#boost.on i{background:#9be6ff}
+.tc{display:none}.touch .tc{display:block;touch-action:none}.touch #map{bottom:auto;top:calc(104px + var(--t));width:128px;height:128px}.touch #br{bottom:auto;top:calc(76px + var(--t));right:calc(22px + var(--r));transform:scale(.72);transform-origin:top right}
+#pad{pointer-events:auto;left:calc(20px + var(--l));bottom:calc(22px + var(--b));width:min(40vw,270px);height:104px;border-radius:52px;background:rgba(8,18,24,.36);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}#pad i{position:absolute;left:50%;top:50%;margin:-39px;width:78px;height:78px;border-radius:50%;background:rgba(255,255,255,.86)}
+.ped{border-radius:50%;background:rgba(8,18,24,.42)!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5);width:92px;height:92px;padding:0;font-size:19px}.ped.on{background:rgba(255,255,255,.85)!important;color:var(--ink);text-shadow:none}
+#tb{right:calc(20px + var(--r));bottom:calc(20px + var(--b));width:108px;height:108px}#tn{right:calc(138px + var(--r));bottom:calc(20px + var(--b));box-shadow:inset 0 0 0 3px var(--lake)}#th{right:calc(28px + var(--r));bottom:calc(138px + var(--b));width:80px;height:80px;font-size:17px}
+/* dialogs */
+.dim{display:grid;place-items:center;background:rgba(5,12,16,.46)}.card{width:min(430px,100%);background:rgba(9,20,26,.86);border-radius:10px;padding:26px 28px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);max-height:100%;overflow:auto}
+.card h2{margin:0 0 16px;font-weight:800;font-size:46px;line-height:.95}.stack{display:grid;gap:8px}.stack .quiet{min-height:50px;background:rgba(255,255,255,.13)}
+#result{display:grid;align-items:center;justify-items:start;background:linear-gradient(90deg,rgba(5,12,16,.62),transparent 62%)}#rs{list-style:none;margin:0 0 14px;padding:0}#rs li{display:grid;grid-template-columns:26px 1fr auto;gap:8px;padding:7px 10px;border-radius:5px;font:700 20px/1.2 "Saira Condensed";font-variant-numeric:tabular-nums}#rs .me{background:var(--sun);color:var(--ink)}.sum{display:flex;gap:26px;margin:0 0 18px;font-size:14px}.sum b{display:block;font-size:26px;line-height:1.1}
+/* loader */
+#loader{position:fixed;inset:0;background:#0d1a20;display:grid;place-content:center;justify-items:center;gap:20px;transition:opacity .6s;text-align:center;padding:24px;z-index:5}#loader.off{opacity:0;pointer-events:none}#loader svg{width:min(78vw,520px);display:block}#loader h1{margin:0;font-weight:800;font-size:clamp(44px,9vw,76px);line-height:.9}#bar{width:min(70vw,360px);height:6px;background:rgba(255,255,255,.18);border-radius:3px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--sun)}#tip{margin:0;max-width:42ch}
+@media(max-height:620px){#menu header p{display:none}#menu h1{font-size:44px}.set{gap:7px;margin:8px 0}.set .lab{display:none}.seg button,.quiet,.cta{min-height:42px}#paints button{min-height:40px;width:40px}.cta{font-size:22px}.screen{padding-top:calc(14px + var(--t));padding-bottom:calc(12px + var(--b))}#tl .num{font-size:46px}#hud .mid{font-size:29px!important}#spd{font-size:78px}#map{width:130px;height:130px}.touch #map{width:104px;height:104px;top:calc(78px + var(--t))}.touch #br{top:calc(62px + var(--t));transform:scale(.62)}#pad{height:88px}#pad i{width:66px;height:66px;margin:-33px}.ped{width:76px;height:76px}#tb{width:92px;height:92px}#tn{right:calc(122px + var(--r))}#th{bottom:calc(120px + var(--b));width:70px;height:70px}.card h2{font-size:34px;margin-bottom:10px}#rs li{padding:4px 10px;font-size:18px}}
+@media(max-width:640px){#menu{grid-template-columns:minmax(0,1fr);background:linear-gradient(0deg,rgba(6,14,19,.86),rgba(6,14,19,.55) 48%,transparent 70%,rgba(6,14,19,.4))}.screen{padding-left:18px;padding-right:18px}#tl{gap:16px;left:18px}#tl .num{font-size:46px}#hud .mid{font-size:28px!important}#gap{top:calc(78px + var(--t));left:18px;transform:none;font-size:15px}#tr{right:12px}#tr button{padding:0 10px;font-size:15px}.touch #map{top:calc(108px + var(--t));left:12px}.touch #br{top:calc(116px + var(--t));right:16px}#msg{font-size:44px}#th{right:calc(26px + var(--r))}#pad{width:44vw}#tn{right:calc(26px + var(--r));bottom:calc(140px + var(--b))}#th{bottom:calc(244px + var(--b))}}
+@media(prefers-reduced-motion:reduce){#msg.pop{animation:none}.cta{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body data-state="load">
+<div id="stage" tabindex="-1"><canvas id="view" aria-label="Thousand Hills racing game"></canvas></div>
+
+<section id="menu" class="screen" hidden>
+  <header><h1>Thousand<br>Hills</h1><p>Race the mountain road above Lake Kivu, Rwanda.</p></header>
+  <div>
+    <div class="set">
+      <div><span class="lab">Event</span><div class="seg" data-set="mode"><button value="race">Race</button><button value="trial">Time trial</button></div></div>
+      <div id="lvl"><span class="lab">Rivals</span><div class="seg" data-set="level"><button value="easy">Relaxed</button><button value="normal">Fast</button><button value="hard">Expert</button></div></div>
+      <div><span class="lab">Conditions</span><div class="seg" data-set="weather"><button value="golden">Golden hour</button><button value="day">Midday</button><button value="storm">Evening rain</button></div></div>
+      <div><span class="lab">Paint: <span id="pname"></span></span><div id="paints" data-set="paint"></div></div>
+    </div>
+    <div id="opts" hidden>
+      <div><span class="lab">Graphics <span id="tier-now"></span></span><div class="seg" data-set="tier"><button value="auto">Auto</button><button value="low">Low</button><button value="medium">Medium</button><button value="high">High</button><button value="ultra">Ultra</button></div></div>
+      <button class="quiet snd"></button>
+      <p>Drive with arrow keys or WASD. Space is the handbrake, Shift is boost, C changes camera, B looks back, R returns to the road, P pauses. Gamepads work too.</p>
+      <p>Drifting and slipstreaming fill the boost bar.</p>
+      <p>Car: CarConcept by Eric Chadwick, Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, logos removed and geometry reduced. Trees: EZ-Tree by Daniel Greenheck. Ground textures: Babylon.js Assets (CC BY 4.0). Engine: three.js.</p>
+    </div>
+    <div class="main"><button id="go" class="cta">Start race</button><button id="more" class="quiet" aria-expanded="false" aria-controls="opts">Options</button><button id="fs" class="quiet">Full screen</button></div>
+    <p id="pb"></p>
+  </div>
+</section>
+
+<section id="hud" hidden data-mode="race" aria-live="off">
+  <div id="tl"><div id="pw"><span class="k">Position</span><span class="num"><span id="pos">6</span><small>/6</small></span></div><div><span class="k"><span class="r">Lap</span><span class="q">Best lap</span></span><span class="num mid" id="lap">1/2</span></div><div><span class="k">Time</span><span class="num mid" id="time">0:00.0</span></div></div>
+  <div id="gap"></div>
+  <div id="tr"><button id="cm">Camera</button><button id="rs2">Reset</button><button id="pz">Pause</button></div>
+  <div id="msg" role="status"></div><div id="wrong" hidden>Wrong way</div><div id="hint"></div>
+  <canvas id="map" width="352" height="352"></canvas>
+  <div id="br"><div class="row"><span id="spd">0</span><div class="side"><b id="gear">N</b><span>km/h</span></div></div><div id="rev"></div><div id="boost"><i></i></div></div>
+  <div id="pad" class="tc"><i></i></div><button id="th" class="tc ped">Drift</button><button id="tn" class="tc ped">Boost</button><button id="tb" class="tc ped">Brake</button>
+</section>
+
+<section id="pause" class="screen dim" hidden><div class="card"><h2>Paused</h2><div class="stack"><button id="resume" class="cta">Continue</button><button id="restart" class="quiet">Restart</button><button class="quiet snd"></button><button class="quiet tomenu">Main menu</button></div></div></section>
+<section id="result" class="screen" hidden><div class="card"><h2 id="rt"></h2><ol id="rs"></ol><div class="sum"><span>Best lap<b id="rb"></b></span><span>Top speed<b id="rv"></b></span></div><p id="rn" style="margin:0 0 14px"></p><div class="stack"><button id="again" class="cta">Race again</button><button class="quiet tomenu">Main menu</button></div></div></section>
+
+<div id="loader"><h1>Thousand Hills</h1>
+<svg viewBox="0 0 520 120" aria-hidden="true"><path d="M0 92Q60 34 118 74T236 58T352 66T520 40V120H0z" fill="#1d4b3a"/><path d="M0 104Q90 60 180 94T350 88T520 78V120H0z" fill="#2f7a4b"/><path d="M20 120C120 96 150 110 236 100S330 78 420 84S480 66 520 58" fill="none" stroke="#fff" stroke-width="5"/></svg>
+<div id="bar"><i></i></div><p id="tip">Loading the hills</p></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

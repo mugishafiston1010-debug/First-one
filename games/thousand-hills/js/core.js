@@ -1,0 +1,95 @@
+// Shared helpers: loading, maths, quality tiers, and the lighting/fog code every material uses.
+import * as THREE from '../vendor/three.module.js';
+export {THREE};
+import {clamp,lerp,sstep,wrap,damp,angDiff,rng} from './core-math.js';
+export {clamp,lerp,sstep,wrap,damp,angDiff,rng};
+
+// ---------------------------------------------------------------- loading
+export const load={done:0,total:1,onstep:null,step(b){this.done+=b;this.onstep?.(Math.min(1,this.done/this.total))}};
+const BASE=new URL('../assets/',import.meta.url);
+async function grab(name){
+  const r=await fetch(new URL(name,BASE));if(!r.ok)throw new Error(`Could not load ${name} (${r.status})`);
+  if(!r.body)return r.arrayBuffer().then(b=>(load.step(b.byteLength),b));
+  const rd=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;load.step(value.length)}
+  const o=new Uint8Array(n);let k=0;for(const p of parts){o.set(p,k);k+=p.length}return o.buffer}
+export const loadBin=grab, loadJSON=async n=>JSON.parse(new TextDecoder().decode(await grab(n)));
+const mime={png:'image/png',webp:'image/webp',jpg:'image/jpeg'};
+async function bitmap(name,flip=false){const b=new Blob([await grab(name)],{type:mime[name.split('.').pop()]});return createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:flip?'flipY':'from-image'})}
+export async function pixels(name,scale=1){const bm=await bitmap(name),w=bm.width*scale|0,h=bm.height*scale|0,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0,w,h);const d=x.getImageData(0,0,w,h).data;bm.close();c.width=0;return{data:new Uint8Array(d.buffer),w,h}}
+export async function texture(name,{srgb=false,repeat=true,aniso=8,mip=true}={}){const bm=await bitmap(name);const t=new THREE.Texture(bm);t.flipY=false;t.premultiplyAlpha=false;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=repeat?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.anisotropy=aniso;t.generateMipmaps=mip;t.minFilter=mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.needsUpdate=true;return t}
+export async function textureArray(name,layers,{srgb=false,aniso=4,scale=1}={}){const p=await pixels(name,scale);const t=new THREE.DataArrayTexture(p.data,p.w,p.h/layers|0,layers);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=aniso;t.needsUpdate=true;return t}
+export async function meshPack(name){const buf=await grab(name),n=new DataView(buf).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),o=4+n,T={Int16Array,Int8Array,Uint8Array,Uint16Array,Uint32Array,Float32Array};
+  const A=([k,off,len])=>new T[k](buf,o+off,len);return head.map(m=>({...m,attr:Object.fromEntries(Object.entries(m.attr).map(([k,v])=>[k,A(v)])),index:A(m.idx)}))}
+
+// ---------------------------------------------------------------- quality
+export const TIERS={
+  low:   {name:'low',   px:1.0,maxH:720, msaa:0,shadow:1024,grass:0,   grassR:0,  t0:0,  t1:70, far:2048,cube:0,  cubeEvery:0,ssr:0,blur:0,gscale:.5, det:0,shafts:0,cars:1},
+  medium:{name:'medium',px:1.25,maxH:900,msaa:2,shadow:1536,grass:.55,grassR:44, t0:26, t1:100,far:2048,cube:128, cubeEvery:3,ssr:0,blur:1,gscale:.5, det:1,shafts:1,cars:0},
+  high:  {name:'high',  px:1.5,maxH:1200,msaa:4,shadow:2048,grass:1,   grassR:62, t0:46, t1:140,far:4096,cube:256,cubeEvery:1,ssr:1,blur:1,gscale:1,  det:1,shafts:1,cars:0},
+  ultra: {name:'ultra', px:2,  maxH:2160,msaa:4,shadow:3072,grass:1.35,grassR:84, t0:70, t1:190,far:4096,cube:384,cubeEvery:1,ssr:1,blur:1,gscale:1,  det:1,shafts:1,cars:0}};
+
+// ---------------------------------------------------------------- lighting shared by every material
+export const U={
+  uTime:{value:0},uSunDir:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color()},uSky:{value:null},uSkyGain:{value:1},uFog:{value:new THREE.Vector4(.00011,.0032,.00001,1)},
+  uShadowH:{value:null},uFarSh:{value:null},uFarMat:{value:new THREE.Matrix4()},uTerrain:{value:null},uTN:{value:null},uMask:{value:null},uNoise:{value:null},uWet:{value:0},uWind:{value:1},
+  uCube:{value:null},uCubeOn:{value:0},uCubeL:{value:7},uIn:{value:0},uPrev:{value:null},uPrevD:{value:null},uPrevVP:{value:new THREE.Matrix4()},uSSR:{value:0},uNight:{value:0},uHead:{value:[new THREE.Vector4(),new THREE.Vector4()]},uCentre:{value:new THREE.Vector3()}};
+export const WORLD=3072,TRES=1024;
+export const COMMON=/*glsl*/`
+#ifndef TH_COMMON
+#define TH_COMMON
+uniform float uTime,uSkyGain,uWet,uWind,uNight;uniform vec3 uSunDir,uSunCol;uniform vec4 uFog;uniform sampler2D uSky,uShadowH,uNoise;
+float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+vec2 skyUV(vec3 d){float e=asin(clamp(d.y,0.,1.))/1.5707963;return vec2(atan(d.x,-d.z)*.15915494+.5,1.-pow(e,.6666667));}
+vec3 skyDec(vec3 c){vec3 y=pow(c,vec3(2.2));return y/(1.004-y)*uSkyGain;}
+vec3 skyLod(vec3 d,float l){vec2 q=skyUV(d);q.y=min(q.y,1.-.55*exp2(l)/1024.);return skyDec(textureLod(uSky,q,l).rgb);}
+vec3 fogCol(vec3 d){vec3 q=normalize(vec3(d.x,max(d.y,0.)+.022,d.z));return skyLod(q,4.5);}
+float fogAmt(vec3 cam,vec3 v,float dist){float k=uFog.y,dy=v.y*k;float a=abs(dy)<1e-3?1.:(1.-exp(-dy))/dy;return 1.-exp(-dist*(uFog.x*exp(-max(cam.y,0.)*k)*a+uFog.z));}
+vec3 applyFog(vec3 c,vec3 wp,vec3 cam){vec3 v=wp-cam;float d=length(v);return mix(c,fogCol(v/d),fogAmt(cam,v,d));}
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+float hillSun(vec3 w){vec2 q=w.xz/${WORLD}.+.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return 1.;return smoothstep(-2.2,2.2,w.y-texture2D(uShadowH,q).r);}
+#endif
+`;
+const C=THREE.ShaderChunk;
+C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vWP;\n#endif';
+C.fog_vertex='#ifdef USE_FOG\nvWP=cameraPosition+mvPosition.xyz*mat3(viewMatrix);\n#endif';
+C.fog_pars_fragment='#ifdef USE_FOG\nvarying vec3 vWP;\n'+COMMON+'\n#endif';
+C.fog_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=applyFog(gl_FragColor.rgb,vWP,cameraPosition);\n#endif';
+C.shadowmap_pars_fragment+=/*glsl*/`
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS>0
+uniform highp sampler2DShadow uFarSh;uniform mat4 uFarMat;
+float sunShadow(sampler2DShadow m,DirectionalLightShadow s,vec4 c){
+  vec3 p=c.xyz/c.w;vec2 e=abs(p.xy*2.-1.);float k=smoothstep(.80,.97,max(e.x,e.y)),n=1.,hs=hillSun(vWP);
+  if(hs<=0.)return 0.;
+  if(k<1.)n=getShadow(m,s.shadowMapSize,s.shadowIntensity,s.shadowBias,s.shadowRadius,c);
+  if(k>0.){vec3 f=(uFarMat*vec4(vWP,1.)).xyz;float q=1.;if(all(greaterThan(f,vec3(0.)))&&all(lessThan(f,vec3(1.)))){vec2 t=1.1/vec2(textureSize(uFarSh,0));f.z-=.0012;q=.25*(texture(uFarSh,f+vec3(t.x,t.y,0.)*.5)+texture(uFarSh,f+vec3(-t.x,t.y,0.)*.5)+texture(uFarSh,f+vec3(t.x,-t.y,0.)*.5)+texture(uFarSh,f+vec3(-t.x,-t.y,0.)*.5));}n=mix(n,q,k);}
+  return n*hs;}
+#endif`;
+C.lights_fragment_begin=C.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \][^;]*?vDirectionalShadowCoord\[ i \] \)/,'sunShadow( directionalShadowMap[ i ], directionalLightShadow, vDirectionalShadowCoord[ i ] )');
+if(!C.lights_fragment_begin.includes('sunShadow('))console.warn('shadow hook missing');
+// fog declarations must come before the shadow code that uses them
+for(const k of['physical','standard','lambert','phong','basic'])if(THREE.ShaderLib[k])THREE.ShaderLib[k].fragmentShader=THREE.ShaderLib[k].fragmentShader.replace('#include <fog_pars_fragment>','').replace('#include <common>','#include <common>\n#include <fog_pars_fragment>');
+let fxN=0;
+/** Hook a built-in material: `v`/`f` are lists of [chunk marker, code, 'after'|'before'|'replace'], `vp`/`fp` are declarations. */
+export function fx(mat,{v=[],f=[],vp='',fp='',u={},key}={}){
+  const id=key??('fx'+fxN++);
+  const put=(src,list)=>{for(const[m,code,how='after']of list){const t=m[0]=='#'||m.includes(' ')||m.includes(';')?m:`#include <${m}>`;if(!src.includes(t)){console.warn('missing hook',m,id);continue}src=src.replace(t,how=='replace'?code:how=='before'?code+'\n'+t:t+'\n'+code)}return src};
+  mat.onBeforeCompile=s=>{Object.assign(s.uniforms,U,u);s.vertexShader=put(s.vertexShader.replace('#include <common>','#include <common>\n'+vp),v);s.fragmentShader=put(s.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+fp),f)};
+  mat.customProgramCacheKey=()=>id;return mat}
+/** Height, road distance, ambient occlusion and canopy, read in vertex shaders. */
+export const TERRAIN_GLSL=/*glsl*/`
+uniform highp sampler2D uTerrain;
+vec4 terr(vec2 p){vec2 q=(p/${WORLD}.+.5)*${TRES}.-.5;vec2 f=fract(q);ivec2 i=clamp(ivec2(floor(q)),ivec2(0),ivec2(${TRES-2}));return mix(mix(texelFetch(uTerrain,i,0),texelFetch(uTerrain,i+ivec2(1,0),0),f.x),mix(texelFetch(uTerrain,i+ivec2(0,1),0),texelFetch(uTerrain,i+ivec2(1,1),0),f.x),f.y);}
+`;
+/** Screen-space reflection against the previous frame. */
+export const SSR_GLSL=/*glsl*/`
+uniform sampler2D uPrev;uniform highp sampler2D uPrevD;uniform mat4 uPrevVP;uniform float uSSR;
+vec4 ssr(vec3 wp,vec3 r,float len,float jit){
+  if(uSSR<.5)return vec4(0.);
+  vec4 a=uPrevVP*vec4(wp,1.),b=uPrevVP*vec4(wp+r*len,1.);if(b.w<.2){float t=(a.w-.2)/(a.w-b.w);b=mix(a,b,t*.98);}
+  vec3 p0=a.xyz/a.w,p1=b.xyz/b.w;vec2 d=p1.xy-p0.xy;float mx=1.;vec2 lim=(sign(d)*1.02-p0.xy)/(d+vec2(1e-6));mx=min(1.,min(lim.x>0.?lim.x:1.,lim.y>0.?lim.y:1.));
+  const int N=26;float t=0.,pt=0.;for(int i=0;i<N;i++){pt=t;float q=(float(i)+jit)/float(N);t=mx*q*q*.55+mx*q*.45;vec3 p=mix(p0,p1,t);vec2 uv=p.xy*.5+.5;float z=textureLod(uPrevD,uv,0.).r;float pz=p.z*.5+.5;
+    if(z<pz&&z<1.){float lin=1./(1.-z)-1./(1.-pz);float th=.14/(1.-pz);if(abs(lin)<th*1.2+2.*abs(1./(1.-pz)-1./(1.-(mix(p0.z,p1.z,pt)*.5+.5)))){
+      for(int k=0;k<5;k++){float m=(pt+t)*.5;vec3 h=mix(p0,p1,m);float hz=textureLod(uPrevD,h.xy*.5+.5,0.).r;if(hz<h.z*.5+.5)t=m;else pt=m;}
+      vec2 h=mix(p0,p1,t).xy;vec2 e=smoothstep(vec2(1.),vec2(.82),abs(h));return vec4(min(textureLod(uPrev,h*.5+.5,0.).rgb,vec3(14.)),e.x*e.y);}}}
+  return vec4(0.);}
+`;
