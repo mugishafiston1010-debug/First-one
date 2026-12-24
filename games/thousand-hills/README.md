@@ -42,9 +42,10 @@ Drifting and following another car closely fill the boost bar.
 | `js/world.js`, `js/road.js`, `js/flora.js` | Terrain, sky, lake, road, buildings, trees, grass |
 | `js/city.js` | Kigali: buildings, Convention Centre, street lamps, palms, roundabouts, city lights |
 | `js/traffic.js`, `js/street.js`, `js/signs.js` | Ordinary traffic, street life, signs and street furniture |
+| `js/car-mesh.js` | Reads the packed car model |
 | `js/cars.js`, `js/post.js`, `js/audio.js` | Cars and particles, film-style image processing, synthesised sound |
 | `js/core.js`, `js/core-math.js` | Shared lighting, quality levels, file loading, maths |
-| `tools/` | Scripts that generated everything in `assets/`. `to_json.mjs` turns the binary models into the JSON the game loads |
+| `tools/` | Scripts that generated everything in `assets/`. `build_car.py` makes the car, `to_json.mjs` turns the binary plant models into the JSON the game loads |
 
 ## Tests
 
@@ -59,7 +60,7 @@ node tests/play.test.mjs desktop   # also: trial, phone, landscape. Needs Playwr
 
 ## Credits
 
-- Car: [CarConcept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick, Darmstadt Graphics Group, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), based on a CC0 model by Unity Fan. Changed here: logos removed, geometry reduced, materials rewritten.
+- Car: [CarConcept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick, Darmstadt Graphics Group, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), based on a CC0 model by Unity Fan. Changed here: logos removed, new nose, tail, lamps, wheels, plates and driver, materials rewritten.
 - Trees: generated with [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck, MIT (`vendor/ez-tree.LICENSE.txt`), with textures from Poly Haven and TextureCan.
 - Ground textures: [Babylon.js Assets](https://github.com/BabylonJS/Assets), CC BY 4.0, recoloured and repacked.
 - Engine, water normals and grass texture: [three.js](https://threejs.org), MIT (`vendor/three.LICENSE.txt`).
