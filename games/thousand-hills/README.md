@@ -44,7 +44,7 @@ Drifting and following another car closely fill the boost bar.
 | `js/traffic.js`, `js/street.js`, `js/signs.js` | Ordinary traffic, street life, signs and street furniture |
 | `js/cars.js`, `js/post.js`, `js/audio.js` | Cars and particles, film-style image processing, synthesised sound |
 | `js/core.js`, `js/core-math.js` | Shared lighting, quality levels, file loading, maths |
-| `tools/` | Scripts that generated everything in `assets/`. `to_json.mjs` turns the binary models into the JSON the game loads |
+| `tools/` | Scripts that generated everything in `assets/`; `tools/kigali/` for the Kigali map. `to_json.mjs` turns the binary models into the JSON the game loads |
 
 ## Tests
 
