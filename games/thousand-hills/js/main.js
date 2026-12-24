@@ -19,7 +19,7 @@ class Game{
   constructor(tier){this.tier=tier;this.Q={...TIERS[tier]};this.sound=new Sound();this.sound.on=S.sound;this.state='load';this.keys={};this.touch={steer:0,gas:0,brake:0,boost:0,hand:0};this.camMode=store.get('cam',0);this.scale=1;this.ft=16;this.time=0;this.shake=0;this.fade=0;this.camP=new THREE.Vector3();this.camV=0}
   async boot(){const cv=$('#view');const r=this.r=new THREE.WebGLRenderer({canvas:cv,antialias:false,alpha:false,powerPreference:'high-performance',stencil:false,depth:false});r.info.autoReset=false;r.setPixelRatio(1);r.outputColorSpace=THREE.LinearSRGBColorSpace;r.toneMapping=THREE.NoToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.autoClear=false;
     this.scene=new THREE.Scene();this.scene.fog=new THREE.Fog(0,1,2);this.cam=new THREE.PerspectiveCamera(60,1,.25,26000);const tip=t=>$('#tip').textContent=t;
-    load.total=13928197;load.onstep=f=>{$('#bar i').style.width=(f*92).toFixed(1)+'%'};tip('Loading the hills');
+    load.total=16533776;load.onstep=f=>{$('#bar i').style.width=(f*92).toFixed(1)+'%'};tip('Loading the hills');
     const[tj,sj,H]=await Promise.all([loadJSON('track.json'),loadJSON('sky.json'),decodeHeight()]);this.skyInfo=sj;const t=this.track=new Track(tj,{data:H.data,n:H.n,size:WORLD});stampRoad(H,t);this.H=H;
     const Q=this.Q;this.world=new World(this.scene,r,t,H,Q);this.flora=new Flora(this.scene,r,t,Q);this.fleet=new Fleet(this.scene,Q,6);this.road=new Road(this.scene,t,H,this.world,Q);
     await document.fonts.load('800 40px "Saira Condensed"').catch(()=>{});await this.world.load();await Promise.all([this.flora.load(),this.fleet.load(),this.road.load()]);

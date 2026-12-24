@@ -42,13 +42,15 @@ Drifting and following another car closely fill the boost bar.
 | `js/world.js`, `js/road.js`, `js/flora.js` | Terrain, sky, lake, road, buildings, trees, grass |
 | `js/cars.js`, `js/post.js`, `js/audio.js` | Cars and particles, film-style image processing, synthesised sound |
 | `js/core.js`, `js/core-math.js` | Shared lighting, quality levels, file loading, maths |
-| `tools/` | Scripts that generated everything in `assets/` |
+| `tools/` | Scripts that generated everything in `assets/`. `to_json.mjs` turns the binary models into the JSON the game loads |
 
 ## Tests
 
 ```
 node tests/physics.test.mjs
 node tests/race.test.mjs
+node tests/assets.test.mjs
+node tests/play.test.mjs desktop   # also: trial, phone, landscape. Needs Playwright
 ```
 
 `tools/shot.mjs` takes screenshots with Playwright.

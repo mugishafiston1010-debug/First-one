@@ -1,0 +1,4 @@
+// Checks the model files the game loads: node tests/assets.test.mjs
+import fs from 'fs';let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};const J=n=>JSON.parse(fs.readFileSync(new URL('../assets/'+n,import.meta.url)));
+for(const f of['car.json','flora.json']){let scale=true,range=true,shade=0,n=0;for(const m of J(f)){const s=m.scale,v=m.pos.length/4;if(!(s.pos>0&&s.ao>0&&s.nor>0&&s.uv>0))scale=false;let i=0;for(const d of m.idx){i+=d;if(!(i>=0&&i<v))range=false}let w=0;for(let k=3;k<m.pos.length;k+=4){w+=m.pos[k];shade+=w*s.ao;n++}}ok(scale,f+' has every scale');ok(range,f+' triangles point at real vertices');if(f=='car.json')ok(shade/n>6000&&shade/n<33000,'car shading is present, mean '+(shade/n/32767).toFixed(2))}
+const t=J('trees.json').flat();ok(t.length>10000&&t.every(r=>r.length==6&&r[2]<6),t.length+' trees with valid types');process.exit(bad?1:0);

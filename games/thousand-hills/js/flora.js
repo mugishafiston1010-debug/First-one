@@ -1,5 +1,5 @@
 // Trees with three levels of detail, billboards rendered at load, tree shadows, and GPU-placed grass and tea.
-import {THREE,U,fx,WORLD,COMMON,TERRAIN_GLSL,loadBin,meshPack,pixels,textureArray,clamp,lerp} from './core.js';
+import {THREE,U,fx,WORLD,COMMON,TERRAIN_GLSL,loadJSON,meshPack,pixels,textureArray,clamp,lerp} from './core.js';
 import {LAYER_REFLECT} from './world.js';
 const TYPES=['broadA','broadB','euca','pine','bush','banana'],BARK=[0,0,1,2,0,3];
 const LEAF_LIGHT=['lights_fragment_begin',`{float bk=pow(saturate(dot(-geometryViewDir,directLight.direction)),4.);float wrapL=saturate(dot(-normal,directLight.direction)*.6+.4);reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.0,1.08,.40)*(.62*bk+.20*wrapL)*.50;}`];
@@ -8,11 +8,11 @@ const KEEPA={blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THR
 const FADE=/*glsl*/`uniform vec4 uFade;varying float vF;`;
 export class Flora{
   constructor(scene,renderer,track,Q){Object.assign(this,{scene,renderer,track,Q});this.group=new THREE.Group();scene.add(this.group);this.fade={value:new THREE.Vector4(Q.t0,Q.t1,0,0)}}
-  async load(){const Q=this.Q,[bin,packs,rgb,al,bark,barkN]=await Promise.all([loadBin('trees.bin'),meshPack('flora.bin'),pixels('leaves.webp',Q.det?1:.5),pixels('leaves_a.webp',Q.det?1:.5),textureArray('bark.webp',4,{srgb:true,scale:Q.gscale}),textureArray('bark_n.webp',4,{scale:Q.gscale})]);
+  async load(){const Q=this.Q,[rows,packs,rgb,al,bark,barkN]=await Promise.all([loadJSON('trees.json'),meshPack('flora.json'),pixels('leaves.webp',Q.det?1:.5),pixels('leaves_a.webp',Q.det?1:.5),textureArray('bark.webp',4,{srgb:true,scale:Q.gscale}),textureArray('bark_n.webp',4,{scale:Q.gscale})]);
     for(let i=0;i<rgb.w*rgb.h;i++)rgb.data[i*4+3]=al.data[i*4];const at=this.atlas=new THREE.DataTexture(rgb.data,rgb.w,rgb.h,THREE.RGBAFormat);at.colorSpace=THREE.SRGBColorSpace;at.magFilter=THREE.LinearFilter;at.minFilter=THREE.LinearMipmapLinearFilter;at.generateMipmaps=true;at.anisotropy=4;at.needsUpdate=true;
     // tree records
-    const dv=new DataView(bin),n=this.n=bin.byteLength/8,T=this.T={x:new Float32Array(n),y:new Float32Array(n),z:new Float32Array(n),s:new Float32Array(n),r:new Float32Array(n),t:new Uint8Array(n),c:new Uint8Array(n)};this.cells=new Map();
-    for(let i=0;i<n;i++){const o=i*8;T.x[i]=dv.getInt16(o,true)/20;T.z[i]=dv.getInt16(o+2,true)/20;T.t[i]=dv.getUint8(o+4);T.s[i]=dv.getUint8(o+5)/128;T.r[i]=dv.getUint8(o+6)/256*Math.PI*2;T.c[i]=dv.getUint8(o+7);T.y[i]=this.track.ground(T.x[i],T.z[i])-.12;const k=(Math.floor(T.x[i]/64)+100)*1000+Math.floor(T.z[i]/64)+100;if(!this.cells.has(k))this.cells.set(k,[]);this.cells.get(k).push(i)}
+    const R=rows.flat(),n=this.n=R.length,T=this.T={x:new Float32Array(n),y:new Float32Array(n),z:new Float32Array(n),s:new Float32Array(n),r:new Float32Array(n),t:new Uint8Array(n),c:new Uint8Array(n)};this.cells=new Map();
+    for(let i=0;i<n;i++){const[x,z,t,s,r,c]=R[i];T.x[i]=x/20;T.z[i]=z/20;T.t[i]=t;T.s[i]=s/128;T.r[i]=r/256*Math.PI*2;T.c[i]=c;T.y[i]=this.track.ground(T.x[i],T.z[i])-.12;const k=(Math.floor(T.x[i]/64)+100)*1000+Math.floor(T.z[i]/64)+100;if(!this.cells.has(k))this.cells.set(k,[]);this.cells.get(k).push(i)}
     // geometry
     this.geo={};this.size=TYPES.map(()=>[0,0]);for(const m of packs){const c=m.attr.pos.length/4,P=new Float32Array(c*3);for(let i=0;i<c;i++)for(let k=0;k<3;k++)P[i*3+k]=m.attr.pos[i*4+k]/1000;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));const N=new Int8Array(c*3);for(let i=0;i<c;i++)for(let k=0;k<3;k++)N[i*3+k]=m.attr.nor[i*4+k];g.setAttribute('normal',new THREE.BufferAttribute(N,3,true));g.setAttribute('uv',new THREE.BufferAttribute(m.attr.uv,2));g.setAttribute('aC',new THREE.BufferAttribute(m.attr.col,4,true));g.setIndex(new THREE.BufferAttribute(m.index,1));this.geo[m.name+m.mat+m.lod]=g;const t=TYPES.indexOf(m.name);for(let i=0;i<c;i++){this.size[t][0]=Math.max(this.size[t][0],Math.hypot(P[i*3],P[i*3+2]));this.size[t][1]=Math.max(this.size[t][1],P[i*3+1])}}
     const wind=/*glsl*/`vec3 ro=instanceMatrix[3].xyz;float fl=aC.b*aC.b;float ph=dot(ro.xz,vec2(.13,.17));float gs=.5+.5*sin(uTime*.6+ro.x*.02+ro.z*.015);transformed.xz+=vec2(sin(uTime*1.1+ph),cos(uTime*.9+ph*1.3))*fl*(.10+.16*gs)*uWind;`;

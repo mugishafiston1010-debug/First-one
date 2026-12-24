@@ -12,14 +12,16 @@ async function grab(name){
   if(!r.body)return r.arrayBuffer().then(b=>(load.step(b.byteLength),b));
   const rd=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;load.step(value.length)}
   const o=new Uint8Array(n);let k=0;for(const p of parts){o.set(p,k);k+=p.length}return o.buffer}
-export const loadBin=grab, loadJSON=async n=>JSON.parse(new TextDecoder().decode(await grab(n)));
+export const loadJSON=async n=>JSON.parse(new TextDecoder().decode(await grab(n)));
 const mime={png:'image/png',webp:'image/webp',jpg:'image/jpeg'};
 async function bitmap(name,flip=false){const b=new Blob([await grab(name)],{type:mime[name.split('.').pop()]});return createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:flip?'flipY':'from-image'})}
 export async function pixels(name,scale=1){const bm=await bitmap(name),w=bm.width*scale|0,h=bm.height*scale|0,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0,w,h);const d=x.getImageData(0,0,w,h).data;bm.close();c.width=0;return{data:new Uint8Array(d.buffer),w,h}}
 export async function texture(name,{srgb=false,repeat=true,aniso=8,mip=true}={}){const bm=await bitmap(name);const t=new THREE.Texture(bm);t.flipY=false;t.premultiplyAlpha=false;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=repeat?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.anisotropy=aniso;t.generateMipmaps=mip;t.minFilter=mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.needsUpdate=true;return t}
 export async function textureArray(name,layers,{srgb=false,aniso=4,scale=1}={}){const p=await pixels(name,scale);const t=new THREE.DataArrayTexture(p.data,p.w,p.h/layers|0,layers);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=aniso;t.needsUpdate=true;return t}
-export async function meshPack(name){const buf=await grab(name),n=new DataView(buf).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),o=4+n,T={Int16Array,Int8Array,Uint8Array,Uint16Array,Uint32Array,Float32Array};
-  const A=([k,off,len])=>new T[k](buf,o+off,len);return head.map(m=>({...m,attr:Object.fromEntries(Object.entries(m.attr).map(([k,v])=>[k,A(v)])),index:A(m.idx)}))}
+/** Meshes are stored as text: every number is the difference from the previous vertex (see tools/to_json.mjs). */
+export async function meshPack(name){const sum=(d,st,T,f=(v)=>v)=>{const o=new T(d.length),c=new Array(st).fill(0);for(let i=0;i<d.length;i++){const k=i%st;c[k]+=d[i];o[i]=f(c[k],k)}return o};
+  return(await loadJSON(name)).map(m=>{const s=m.scale,attr={pos:sum(m.pos,4,Int16Array,(v,k)=>k==3?Math.min(32767,v*s.ao):v*s.pos)};const n=m.pos.length/4,q=sum(m.nor,3,Int32Array),N=attr.nor=new(m.col?Int8Array:Int16Array)(n*4),lim=m.col?127:32767;for(let i=0;i<n;i++)for(let k=0;k<3;k++)N[i*4+k]=clamp(q[i*3+k]*s.nor,-lim,lim);
+    if(m.uv)attr.uv=sum(m.uv,2,Float32Array,v=>v*s.uv);if(m.col)attr.col=sum(m.col,4,Uint8Array);return{name:m.name,mat:m.mat,lod:m.lod,attr,index:sum(m.idx,1,n>65535?Uint32Array:Uint16Array)}})}
 
 // ---------------------------------------------------------------- quality
 export const TIERS={

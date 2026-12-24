@@ -16,7 +16,7 @@ clearcoatSpecularIndirect*=mix(1.,so,.8);
 
 export class Fleet{
   constructor(scene,Q,n){this.scene=scene;this.Q=Q;this.n=n;this.group=new THREE.Group();scene.add(this.group);this.st=Array.from({length:n},()=>({lod:0}))}
-  async load(){const[pack,flake,tread,plate]=await Promise.all([meshPack('car.bin'),texture('flake.webp',{aniso:4}),texture('tread.webp',{aniso:4}),texture('plate.webp',{srgb:true,repeat:false})]);
+  async load(){const[pack,flake,tread,plate]=await Promise.all([meshPack('car.json'),texture('flake.webp',{aniso:4}),texture('tread.webp',{aniso:4}),texture('plate.webp',{srgb:true,repeat:false})]);
     const E=(k,c)=>['emissivemap_fragment',`totalEmissiveRadiance+=vec3(${c})*(${k});`];const perturb=(uv,s)=>['normal_fragment_maps',`{vec3 fn=texture2D(uFl,${uv}).rgb*2.-1.;vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 s0=dFdx(vU),s1=dFdy(vU);vec3 a=cross(q1,normal),b=cross(normal,q0);vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));float k=d==0.?0.:inversesqrt(d);normal=normalize(T*fn.x*k*${s}+B*fn.y*k*${s}+normal);}`];
     const wetc='diffuseColor.rgb*=1.;';const mats=this.mats={
       paint:carMat({color:0xffffff,metalness:.68,roughness:.27,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.12},'paintflake',{u:{uFl:{value:flake}},f:[perturb('vU*30.','.22*smoothstep(14.,3.,length(vViewPosition))')]}),
