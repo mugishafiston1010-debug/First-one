@@ -336,3 +336,177 @@ model Subscriber {
   token       String   @unique
   consentedAt DateTime @default(now())
 }
+
+// ─────────────────────────────── Personal help (paid service) ───────────────────────────────
+
+/// Business settings an owner can change without redeploying. One row, id "main".
+model SiteSetting {
+  id                   String    @id @default("main")
+  /// Digits only with country code. Empty = the button is hidden.
+  whatsapp             String    @default("")
+  /// Username without @
+  telegram             String    @default("")
+  email                String    @default("")
+  /// Off = nobody can order; the pages offer the free alert instead.
+  acceptingOrders      Boolean   @default(true)
+  /// Who does the work, shown on the help page. Empty = a general line.
+  aboutHelper          String    @default("")
+  /// Status of the government scholarship round, shown on public pages.
+  scholarshipText      String    @default("")
+  scholarshipOpen      Boolean   @default(false)
+  scholarshipCheckedAt DateTime?
+  updatedAt            DateTime  @updatedAt
+}
+
+/// Where customers pay for our own service (a mobile money or bank account of the business).
+model PaymentAccount {
+  id           String   @id @default(cuid())
+  label        String
+  holderName   String
+  number       String
+  instructions String?
+  active       Boolean  @default(true)
+  sortOrder    Int      @default(100)
+  createdAt    DateTime @default(now())
+}
+
+/// A fixed-price service. Prices are in Rwandan francs, whole numbers.
+model HelpPackage {
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  name       String
+  summary    String
+  /// One item per line.
+  includes   String
+  /// One item per line: what the price does not cover.
+  excludes   String
+  turnaround String
+  priceRwf   Int
+  /// Share paid before work starts, 10-100.
+  depositPct Int      @default(100)
+  /// On = the customer can pay right away. Off = we confirm first that we can take the work.
+  instant    Boolean  @default(false)
+  active     Boolean  @default(true)
+  sortOrder  Int      @default(100)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  orders HelpOrder[]
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  CLIENT
+  CLOSED
+}
+
+/// Someone who asked for their free plan or for the scholarship alert.
+model Lead {
+  id          String     @id @default(cuid())
+  name        String
+  phone       String
+  country     String
+  /// Answers of the readiness check (choices only, no documents).
+  answers     Json?
+  score       Int?
+  route       String?
+  wantsAlert  Boolean    @default(false)
+  alertSentAt DateTime?
+  status      LeadStatus @default(NEW)
+  note        String?
+  /// Where the person came from, e.g. ?from=kigali-group
+  source      String?
+  ipHash      String?
+  consentedAt DateTime   @default(now())
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([phone])
+  @@index([status, createdAt])
+}
+
+enum HelpOrderStatus {
+  REQUESTED // waiting for us to confirm we can take it
+  ACCEPTED // waiting for the first payment
+  IN_PROGRESS
+  BALANCE_DUE // work delivered up to the agreed point, waiting for the rest of the price
+  DONE
+  CANCELLED
+}
+
+model HelpOrder {
+  id           String          @id @default(cuid())
+  ref          String          @unique
+  /// Secret part of the customer's private link. No password needed.
+  token        String          @unique
+  packageId    String
+  package      HelpPackage     @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  /// Copies at order time, so later price changes never change an existing order.
+  packageName  String
+  priceRwf     Int
+  depositPct   Int
+  discountRwf  Int             @default(0)
+  discountNote String?
+  customerName String
+  phone        String
+  email        String?
+  country      String
+  message      String?
+  source       String?
+  status       HelpOrderStatus @default(REQUESTED)
+  adminNote    String?
+  cancelReason String?
+  ipHash       String?
+  termsAt      DateTime        @default(now())
+  acceptedAt   DateTime?
+  startedAt    DateTime?
+  doneAt       DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  payments HelpPayment[]
+  messages HelpMessage[]
+
+  @@index([status, createdAt])
+}
+
+enum HelpPaymentStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  REFUNDED
+}
+
+/// The customer types the transaction ID; an admin confirms only after seeing the money.
+model HelpPayment {
+  id        String            @id @default(cuid())
+  orderId   String
+  order     HelpOrder         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amountRwf Int
+  method    String
+  /// Normalised: capital letters and digits only.
+  txnId     String
+  status    HelpPaymentStatus @default(PENDING)
+  note      String?
+  decidedAt DateTime?
+  createdAt DateTime          @default(now())
+
+  @@index([status, createdAt])
+  @@index([txnId])
+}
+
+/// Two-way messages on the private order page, so the service works even where a messenger is blocked.
+model HelpMessage {
+  id        String    @id @default(cuid())
+  orderId   String
+  order     HelpOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromTeam  Boolean
+  /// Status changes are saved as system messages.
+  system    Boolean   @default(false)
+  body      String
+  seen      Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  @@index([orderId, createdAt])
+}

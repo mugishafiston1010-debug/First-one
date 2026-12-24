@@ -14,7 +14,7 @@ export function AdminHeader({ title, sub, action }: { title: string; sub?: strin
 
 export function Panel({ title, children, className = "" }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`card p-5 sm:p-6 ${className}`}>
+    <section className={`card min-w-0 p-5 sm:p-6 ${className}`}>
       {title && <h2 className="mb-4 font-bold text-ink">{title}</h2>}
       {children}
     </section>

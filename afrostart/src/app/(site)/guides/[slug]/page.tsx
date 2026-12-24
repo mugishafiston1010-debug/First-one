@@ -5,6 +5,7 @@ import { ExternalLink, Info, MapPin } from "lucide-react";
 import { getDict } from "@/lib/i18n";
 import { getGuide } from "@/lib/queries";
 import { Prose } from "@/components/Prose";
+import { CheckBanner } from "@/components/help/CheckBanner";
 import { TrustBadge } from "@/components/Badges";
 import { fmtDate, VerifiedOn } from "@/components/Dates";
 import { Breadcrumbs } from "@/components/Section";
@@ -90,6 +91,7 @@ export default async function GuidePage({ params }: { params: P }) {
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
           <p><strong>{trustInfo(g.trust).label}.</strong> {trustInfo(g.trust).explain} {t.common.officialHelp} <Link href="/trust" className="font-semibold underline">How we check information</Link>.</p>
         </aside>
+        <CheckBanner />
       </div>
     </article>
   );

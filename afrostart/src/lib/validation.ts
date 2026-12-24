@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { COUNTRIES } from "./countries";
+import { normalisePhone, normaliseTxn } from "./help-rules";
 
 const trimmed = (max: number) => z.string().trim().max(max);
 const optText = (max: number) =>
@@ -225,3 +227,98 @@ export function formObject(fd: FormData): Record<string, string> {
   for (const [k, v] of fd.entries()) if (typeof v === "string") o[k] = v;
   return o;
 }
+
+// ─────────────── Personal help (paid service) ───────────────
+
+const phone = z.string().trim().max(30).transform((v, ctx) => {
+  const n = normalisePhone(v);
+  if (!n) {
+    ctx.addIssue({ code: "custom", message: "Enter your number with the country code, e.g. +250 788 123 456" });
+    return z.NEVER;
+  }
+  return n;
+});
+const personName = trimmed(80).min(2, "Enter your name");
+const country = z.enum(COUNTRIES, { message: "Choose your country" });
+const source = z.string().trim().max(40).optional().transform((v) => (v && /^[\w-]+$/.test(v) ? v.toLowerCase() : null));
+const honeypot = z.string().max(0).optional();
+const rwf = (min: number, max: number, message: string) => z.coerce.number({ message }).int(message).min(min, message).max(max, message);
+
+export const leadSchema = z.object({
+  name: personName,
+  phone,
+  country,
+  answers: z.string().max(1000).optional(),
+  alert: checkbox,
+  source,
+  consent: z.literal("on", { message: "Please agree so we can write to you" }),
+  company: honeypot,
+});
+
+export const orderSchema = z.object({
+  name: personName,
+  phone,
+  email: z.union([z.literal(""), z.string().trim().toLowerCase().max(160).pipe(z.email("Enter a valid email"))]).optional().transform((v) => v || null),
+  country,
+  message: optText(1000),
+  source,
+  terms: z.literal("on", { message: "Please read and accept the terms" }),
+  company: honeypot,
+});
+
+export const paymentSchema = z.object({
+  amountRwf: rwf(100, 5_000_000, "Enter the amount you sent in RWF"),
+  method: trimmed(60).min(1, "Choose where you paid"),
+  txnId: trimmed(60).transform(normaliseTxn).pipe(z.string().min(5, "Enter the transaction ID from your payment message").max(40)),
+});
+
+export const messageSchema = z.object({ body: trimmed(2000).min(1, "Write a message") });
+
+export const packageSchema = z.object({
+  name: trimmed(80).min(3),
+  summary: trimmed(240).min(10),
+  includes: trimmed(2000).min(5, "Write at least one line"),
+  excludes: trimmed(2000).min(5, "Write at least one line"),
+  turnaround: trimmed(120).min(3),
+  priceRwf: rwf(1000, 5_000_000, "1,000 to 5,000,000 RWF"),
+  depositPct: rwf(10, 100, "10 to 100"),
+  sortOrder: rwf(0, 999, "0 to 999"),
+  instant: checkbox,
+  active: checkbox,
+});
+
+export const paymentAccountSchema = z.object({
+  label: trimmed(60).min(2, "e.g. MTN MoMo"),
+  holderName: trimmed(80).min(2, "Name the customer will see"),
+  number: trimmed(60).min(4, "Enter the number"),
+  instructions: optText(400),
+  sortOrder: rwf(0, 999, "0 to 999"),
+});
+
+export const settingsSchema = z.object({
+  whatsapp: z.string().trim().max(30).optional().transform((v, ctx) => {
+    if (!v) return "";
+    const n = normalisePhone(v);
+    if (!n) {
+      ctx.addIssue({ code: "custom", message: "Use the country code, e.g. +250 788 123 456" });
+      return z.NEVER;
+    }
+    return n;
+  }),
+  telegram: z.string().trim().max(80).optional().transform((v) => (v ?? "").replace(/^https?:\/\/t\.me\//, "").replace(/^@/, "")).pipe(z.union([z.literal(""), z.string().regex(/^[A-Za-z0-9_]{4,64}$/, "Username only, without @")])),
+  email: z.union([z.literal(""), z.string().trim().toLowerCase().max(160).pipe(z.email("Enter a valid email"))]).optional().transform((v) => v ?? ""),
+  aboutHelper: trimmed(600),
+  scholarshipText: trimmed(1000),
+  scholarshipCheckedAt: optDate,
+  scholarshipOpen: checkbox,
+  acceptingOrders: checkbox,
+});
+
+export const discountSchema = z.object({ discountRwf: rwf(0, 5_000_000, "Enter a whole number, 0 for none"), discountNote: optText(200) });
+
+export const setupSchema = z.object({
+  token: z.string().min(1, "Enter the setup code"),
+  name: trimmed(80).min(2, "Enter your name"),
+  email: z.string().trim().toLowerCase().max(160).pipe(z.email("Enter a valid email")),
+  password: z.string().min(12, "At least 12 characters").max(200),
+});

@@ -1,32 +1,28 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, CircleCheck, Compass, HeartHandshake, Plane, Quote, ShieldCheck, Sparkles, Store, House, GraduationCap } from "lucide-react";
+import { ArrowRight, BookOpen, CircleCheck, CircleX, HandCoins, Compass, HeartHandshake, Plane, ShieldCheck, Sparkles, Store, House, GraduationCap } from "lucide-react";
 import { getDict } from "@/lib/i18n";
 import { listBusinesses, listCities, listGuides, listOpportunities, publishedCounts } from "@/lib/queries";
 import { BusinessCard, CityCard, GuideCard, OpportunityCard } from "@/components/Cards";
 import { EmptyState, SectionHeading } from "@/components/Section";
 import { NewsletterForm } from "@/components/NewsletterForm";
 import { GUIDE_STAGES } from "@/lib/labels";
+import { db } from "@/lib/db";
+import { formatRwf } from "@/lib/help-rules";
 import { SITE_NAME, SITE_URL, SITE_DESCRIPTION } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
 const STAGE_ICONS = { BEFORE_TRAVEL: Plane, AFTER_ARRIVAL: House, STUDENT_LIFE: GraduationCap } as const;
 
-/** Clearly marked sample testimonials. Replace with real, consented student stories. */
-const SAMPLE_TESTIMONIALS = [
-  { quote: "Having every step in one checklist would have saved me weeks of asking around in group chats.", who: "Sample student", where: "First-year, engineering" },
-  { quote: "Knowing which services other students actually checked makes finding housing far less stressful.", who: "Sample student", where: "Preparatory faculty" },
-  { quote: "I want my younger cousins to find the official links first, not rumours.", who: "Sample student", where: "Master's programme" },
-];
-
 export default async function HomePage() {
   const { t, locale } = await getDict();
-  const [counts, cities, guides, services, opps] = await Promise.all([
+  const [counts, cities, guides, services, opps, cheapest] = await Promise.all([
     publishedCounts(),
     listCities(),
     listGuides({ locale, take: 6 }),
     listBusinesses({ featuredOnly: true, take: 6 }),
     listOpportunities({ take: 3 }),
+    db.helpPackage.findFirst({ where: { active: true }, orderBy: { priceRwf: "asc" }, select: { priceRwf: true } }),
   ]);
   const vl = { lastVerified: t.common.lastVerified, notVerified: t.common.notVerified };
 
@@ -60,11 +56,11 @@ export default async function HomePage() {
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-white/75">{t.home.subtitle}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/guides" className="btn-sun px-6 py-3.5 text-base">{t.home.ctaGuides} <ArrowRight className="h-4 w-4" /></Link>
-              <Link href="/checklist" className="btn border border-white/20 bg-white/5 px-6 py-3.5 text-base text-white hover:bg-white/10">{t.home.ctaChecklist}</Link>
+              <Link href="/check" className="btn-sun px-6 py-3.5 text-base">{t.home.ctaCheck} <ArrowRight className="h-4 w-4" /></Link>
+              <Link href="/guides" className="btn border border-white/20 bg-white/5 px-6 py-3.5 text-base text-white hover:bg-white/10">{t.home.ctaGuides}</Link>
             </div>
             <dl className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-white/10 pt-6">
-              {[[counts.guides, t.home.statGuides], [counts.cities, t.home.statCities], [counts.businesses, t.home.statServices]].map(([n, l]) => (
+              {[[counts.guides, t.home.statGuides], [counts.cities, t.home.statCities], [counts.businesses, t.home.statServices]].filter(([n]) => Number(n) > 0).map(([n, l]) => (
                 <div key={String(l)}>
                   <dt className="text-xs text-white/60">{l}</dt>
                   <dd className="font-display text-3xl font-extrabold">{n}</dd>
@@ -73,6 +69,25 @@ export default async function HomePage() {
             </dl>
           </div>
           <HeroPanel />
+        </div>
+      </section>
+
+      {/* Free vs personal help */}
+      <section className="bg-white py-16 sm:py-20">
+        <div className="container-x">
+          <SectionHeading title={t.home.helpTitle} sub={t.home.helpSub} href="/help" linkLabel={t.home.helpPrices} />
+          <div className="grid gap-8 md:grid-cols-3">
+            {([
+              [CircleCheck, t.home.helpFree, t.home.helpFreeText, "text-leaf-600"],
+              [HandCoins, cheapest ? `${t.home.helpPaid}: ${t.home.helpFrom.toLowerCase()} ${formatRwf(cheapest.priceRwf)}` : t.home.helpPaid, t.home.helpPaidText, "text-sun-600"],
+              [CircleX, t.home.helpNever, t.home.helpNeverText, "text-red-600"],
+            ] as const).map(([I, title, body, color]) => (
+              <div key={title} className="border-t-4 border-line pt-5">
+                <h3 className="flex items-center gap-2 font-display text-lg font-extrabold text-ink"><I className={`h-5 w-5 ${color}`} /> {title}</h3>
+                <p className="mt-2 leading-7 text-muted">{body}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -131,7 +146,7 @@ export default async function HomePage() {
           {opps.open.length ? (
             <div className="grid gap-5 md:grid-cols-3">{opps.open.map((o) => <OpportunityCard key={o.id} o={o} />)}</div>
           ) : (
-            <EmptyState title={t.home.opportunitiesEmpty} />
+            <EmptyState title={t.home.opportunitiesEmpty}><Link href="/alert" className="btn-primary mt-4">{t.footer.alert} <ArrowRight className="h-4 w-4" /></Link></EmptyState>
           )}
         </div>
       </section>
@@ -158,22 +173,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Testimonials (sample) */}
-      <section className="bg-white py-16 sm:py-20">
-        <div className="container-x">
-          <SectionHeading eyebrow={t.home.testimonialsNote} title={t.home.testimonialsTitle} />
-          <div className="grid gap-5 md:grid-cols-3">
-            {SAMPLE_TESTIMONIALS.map((s, i) => (
-              <figure key={i} className="card relative p-6">
-                <span className="absolute right-4 top-4 chip bg-sun-50 text-sun-700 ring-1 ring-inset ring-sun-100">Sample</span>
-                <Quote className="h-7 w-7 text-brand-200" />
-                <blockquote className="mt-3 text-[15px] leading-7 text-ink">“{s.quote}”</blockquote>
-                <figcaption className="mt-4 text-sm"><span className="font-semibold text-ink">{s.who}</span> <span className="text-muted">· {s.where}</span></figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* Newsletter */}
       <section className="container-x pt-16 sm:pt-20">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader } from "@/components/Section";
 import { TrustBadge, VerifiedBadge, SponsoredBadge, FeaturedBadge } from "@/components/Badges";
 import { TRUST_LEVELS } from "@/lib/labels";
@@ -28,6 +29,10 @@ export default function TrustPage() {
             <li className="card flex flex-col gap-2 p-5 sm:flex-row sm:gap-5"><div className="sm:w-48 sm:shrink-0"><FeaturedBadge /></div><p className="text-sm leading-6 text-muted">An editorial pick by our team. Not paid.</p></li>
             <li className="card flex flex-col gap-2 p-5 sm:flex-row sm:gap-5"><div className="sm:w-48 sm:shrink-0"><SponsoredBadge /></div><p className="text-sm leading-6 text-muted">The business paid for a more visible position. Paying does not make a business verified.</p></li>
           </ul>
+        </section>
+        <section>
+          <h2 className="text-xl font-extrabold text-ink">Our own paid service</h2>
+          <p className="mt-3 text-sm leading-6 text-muted">AfroStart sells <Link href="/help" className="font-semibold text-brand-600 underline">personal help</Link> at fixed prices. You never need it to use our guides, and applying for the government scholarship is free. We can&apos;t promise admission, a scholarship or a visa. We never ask for your passport, visa papers or passwords.</p>
         </section>
         <section className="card p-6 text-sm leading-6 text-muted">
           <h2 className="mb-2 text-lg font-bold text-ink">Dates and limits</h2>

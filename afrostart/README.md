@@ -13,7 +13,7 @@ A platform that helps African students prepare for, arrive in and live in Russia
 | Auth | Own email + password (bcrypt) with signed HTTP-only cookie (jose) | No external auth provider to depend on or pay for. |
 | Validation | **zod** on every server action | Nothing reaches the database unvalidated. |
 
-No paid external service is required. No payments are processed.
+No paid external service is required. Customers pay for personal help by mobile money or bank transfer outside the site; an admin confirms each payment by hand. To go online, follow [LAUNCH.md](LAUNCH.md).
 
 ## Run it locally
 
@@ -37,7 +37,9 @@ npm run dev                     # http://localhost:3000  — admin at /admin
 | `DIRECT_URL` | yes | Direct connection for migrations (same as above locally) |
 | `SESSION_SECRET` | yes | ≥ 32 random characters: `openssl rand -base64 48` |
 | `IP_HASH_SALT` | yes | Random text; IPs are only stored as salted hashes |
-| `NEXT_PUBLIC_SITE_URL` | yes online | Public address, e.g. `https://afrostart.ru` (sitemap, canonical links, Open Graph) |
+| `SETUP_TOKEN` | first start | ≥ 16 characters; opens `/setup` once to create the owner |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID` | no | Telegram message for new orders, payments and contacts |
+| `NEXT_PUBLIC_SITE_URL` | own domain | Public address, e.g. `https://afrostart.ru` (sitemap, canonical links, Open Graph) |
 
 Never commit `.env`. It is ignored by git.
 
@@ -55,6 +57,15 @@ Never commit `.env`. It is ignored by git.
 ## First admin account
 
 `npm run admin:create` with `ADMIN_EMAIL`, `ADMIN_PASSWORD` (≥ 12 chars) and `ADMIN_NAME` set. It creates an **Owner**, or resets the password if the email exists. Further admins are added in **Admin → Team & account** (Owner or Editor). Owners can deactivate admins; deactivation logs them out immediately.
+
+## Personal help (paid service)
+
+- **Public:** `/check` (free readiness check, runs in the browser), `/alert`, `/help`, `/help/<package>`, `/terms`, and `/o/<token>`, the customer's private order page.
+- **Admin:** Orders, Contacts, Prices & payment, Settings, and income on the Overview.
+- **Order steps:** request → accepted → first payment confirmed (work starts) → balance → done. Packages marked *instant* skip the request. Rules are pure functions in `src/lib/help-rules.ts` (unit-tested).
+- **Money safety:** a customer only reports a transaction ID; it counts after an admin confirms it. One transaction ID can't pay two orders. Confirming runs in a serializable transaction, so double clicks count once. Refunds, prices, discounts and payment accounts are owner-only.
+- **Old orders keep their price.** Name, price and deposit are copied into the order.
+- **No document uploads, on purpose:** the site never holds passports or certificates.
 
 ## Managing content (admin dashboard, `/admin`)
 
@@ -79,6 +90,7 @@ prisma/schema.prisma        data model (cities, universities, guides, sources, c
                             submissions, sponsored placements, opportunities, admins, audit log, subscribers)
 prisma/seed.ts              starter content
 src/app/(site)/             public pages: /, /guides, /cities, /services, /opportunities, /checklist,
+                            /check, /alert, /help, /terms, /o/<token>,
                             /list-your-business, /about, /trust, /privacy, /unsubscribe
 src/app/admin/              /admin/login and the protected panel
 src/app/actions/            server actions (public forms, auth, admin)
@@ -97,6 +109,7 @@ src/content/checklist.ts    checklist items (stable ids)
 - Sessions: signed, HTTP-only, `SameSite=Lax`, `Secure` in production, 12-hour lifetime. Server actions have Next.js's built-in origin check (CSRF).
 - Public forms: zod validation, honeypot field, rate limits (in memory + database-backed for submissions).
 - Content is rendered as React elements, never raw HTML; links must be `http(s)` (blocks `javascript:` links). Security headers set in `next.config.ts`.
+- Private order links: 192-bit random token, `no-store`, `noindex`, `no-referrer`.
 - Minimal data: no passports or documents ever; IPs stored only as salted hashes; checklist stays in the browser.
 
 ## Languages
@@ -112,10 +125,10 @@ English is complete. Russian covers the interface. Kinyarwanda and French are pr
 Any Node.js host with PostgreSQL works. Build command: `npx prisma migrate deploy && npm run build`; start: `npm start`.
 
 - **Serving users in Russia:** a Russian VPS/cloud (e.g. Timeweb Cloud, Selectel, Yandex Cloud) with managed PostgreSQL gives the best speed and simplest payment from Russia. If you collect personal data of people in Russia (subscriber emails, submission contacts), Russian law 152-FZ applies — get legal advice on data localisation and the privacy policy.
-- **Vercel + Neon** (like `../web`) also works and has free tiers; check availability and payment options from Russia.
+- **Vercel + Neon** (like `../web`): follow [LAUNCH.md](LAUNCH.md). The free Hobby plan is for non-commercial use.
 - The rate limiter is in memory per server instance; add Redis if you run several instances.
 - Set `NEXT_PUBLIC_SITE_URL`, a strong `SESSION_SECRET`, daily database backups, and HTTPS.
 
 ## Before launch
 
-Verify every seeded item and set its date · replace sample testimonials with real, consented ones · add real contact channels on `/about` · lawyer review of `/privacy` · real photos with licences.
+Verify every seeded item and set its date · add contacts in Admin → Settings · lawyer review of `/privacy` and `/terms` · real photos with licences.

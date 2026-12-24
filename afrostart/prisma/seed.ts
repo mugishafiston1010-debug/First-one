@@ -269,6 +269,7 @@ const OPPORTUNITIES = [
     description: "DRAFT — an admin must check the official source and update this description, eligibility and the deadline before opening it.",
     eligibility: "DRAFT — copy the current eligibility rules from the official source.",
     countryEligibility: "DRAFT — check the official source",
+    // Reported closed since December 2026. The owner replaces it with the current official link before opening.
     applyUrl: "https://education-in-russia.com",
     sourceName: "Official application portal",
     sourceUrl: "https://education-in-russia.com",
@@ -287,7 +288,38 @@ const OPPORTUNITIES = [
   },
 ];
 
+/** Starting offer. The owner changes names, prices and texts in Admin, Prices & payment. */
+const PACKAGES = [
+  {
+    slug: "document-check", name: "Document check call", sortOrder: 10, priceRwf: 15_000, depositPct: 100, instant: true, active: true,
+    summary: "A video call about your documents, and a written plan that tells you what to do next.",
+    turnaround: "Call within 3 days of your payment, plan within 24 hours after the call",
+    includes: ["45-minute video call", "We go through each document you have and what is missing", "Which route fits you: scholarship, paid place or both", "Written plan with steps and dates", "Your questions answered in messages for 7 days"].join("\n"),
+    excludes: ["Filling in applications", "Translation, notary and medical costs"].join("\n"),
+  },
+  {
+    slug: "full-application", name: "Application, step by step", sortOrder: 20, priceRwf: 90_000, depositPct: 50, instant: false, active: true,
+    summary: "One person beside you from the first document until your application is sent.",
+    turnaround: "From the first payment until your application is sent, for one intake",
+    includes: ["Everything in the document check call", "A shortlist of programmes and universities that fit you", "Feedback on your motivation letter, two rounds", "A call while you fill in your application in your own account", "Reminders before every deadline", "Help to understand letters from the university"].join("\n"),
+    excludes: ["Translation, notary, medical test, courier and visa costs", "Tuition and travel", "A promise of admission, scholarship or visa"].join("\n"),
+  },
+  {
+    // Work done on the spot in Russia: hidden until the owner has confirmed that their visa and registration allow it.
+    slug: "first-week-tomsk", name: "First week in Tomsk", sortOrder: 30, priceRwf: 60_000, depositPct: 50, instant: false, active: false,
+    summary: "Someone meets you in Tomsk and goes with you to the offices and shops you need first.",
+    turnaround: "Your first 7 days in Tomsk. Order at least 14 days before you arrive",
+    includes: ["We meet you at the airport or station in Tomsk", "We go with you to your dormitory", "We go with you for registration and the medical exam", "SIM card and bank card", "A walk to your university, shops, pharmacy and transport"].join("\n"),
+    excludes: ["Taxi, SIM, medical and dormitory costs", "Other cities"].join("\n"),
+  },
+];
+
 async function main() {
+  // On hosting the seed runs with every deploy: do nothing once the site has content, so deleted items stay deleted.
+  const firstRun = !process.env.SEED_ONLY_IF_EMPTY || (await db.guideCategory.count()) === 0;
+  if ((await db.helpPackage.count()) === 0) await db.helpPackage.createMany({ data: PACKAGES });
+  if (!firstRun) return console.log("Content already exists: seed skipped.");
+
   const cats: Record<string, string> = {};
   for (const c of CATEGORIES) {
     const row = await db.guideCategory.upsert({ where: { slug: c.slug }, update: {}, create: c });

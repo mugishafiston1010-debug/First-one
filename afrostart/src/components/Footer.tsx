@@ -1,17 +1,26 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { getDict } from "@/lib/i18n";
+import { contactsOf, getSettings } from "@/lib/settings";
 
 export async function Footer() {
-  const { t } = await getDict();
+  const [{ t }, s] = await Promise.all([getDict(), getSettings()]);
+  const contacts = contactsOf(s);
   const year = new Date().getFullYear();
   return (
     <footer className="mt-24 bg-brand-950 text-white/70">
-      <div className="container-x grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="container-x grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-1">
           <Logo light />
           <p className="mt-4 max-w-xs text-sm leading-6">{t.footer.tagline}</p>
+          {contacts.length > 0 && <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">{contacts.map((c) => <a key={c.kind} href={c.href} target="_blank" rel="noreferrer" className="font-semibold text-white underline-offset-4 hover:underline">{c.label}</a>)}</p>}
         </div>
+        <FooterCol title={t.footer.students} links={[
+          { href: "/check", label: t.nav.check },
+          { href: "/alert", label: t.footer.alert },
+          { href: "/help", label: t.nav.help },
+          { href: "/terms", label: t.footer.terms },
+        ]} />
         <FooterCol title={t.footer.explore} links={[
           { href: "/guides", label: t.nav.guides },
           { href: "/cities", label: t.nav.cities },
@@ -25,7 +34,7 @@ export async function Footer() {
         <FooterCol title={t.footer.about} links={[
           { href: "/about", label: t.footer.about },
           { href: "/trust", label: t.footer.trust },
-          { href: "/privacy", label: "Privacy" },
+          { href: "/privacy", label: t.footer.privacy },
         ]} />
       </div>
       <div className="border-t border-white/10">

@@ -4,6 +4,7 @@ import { listOpportunities } from "@/lib/queries";
 import { OPPORTUNITY_TYPES } from "@/lib/labels";
 import { OpportunityCard } from "@/components/Cards";
 import { EmptyState, PageHeader } from "@/components/Section";
+import { CheckBanner } from "@/components/help/CheckBanner";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -38,6 +39,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{past.map((o) => <OpportunityCard key={o.id} o={o} />)}</div>
           </>
         )}
+        <CheckBanner alert />
       </div>
     </>
   );

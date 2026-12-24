@@ -11,7 +11,7 @@ const useFieldId = (name: string) => `${useContext(IdCtx)}f-${name}`;
 
 /** Wraps a server action: shows a message, per-field errors, and optionally clears itself after success. */
 export function AdminForm({
-  action, children, submitLabel = "Save", resetOnSuccess = false, className = "", idPrefix = "",
+  action, children, submitLabel = "Save", resetOnSuccess = false, className = "", idPrefix = "", submitClass = "btn-primary",
 }: {
   action: (s: AdminFormState, fd: FormData) => Promise<AdminFormState>;
   children: React.ReactNode;
@@ -19,6 +19,7 @@ export function AdminForm({
   resetOnSuccess?: boolean;
   className?: string;
   idPrefix?: string;
+  submitClass?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const ref = useRef<HTMLFormElement>(null);
@@ -36,7 +37,7 @@ export function AdminForm({
         {errCount > 0 && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">Please fix {errCount === 1 ? "the highlighted field" : `${errCount} highlighted fields`}.</p>}
         {children}
         <div className="flex items-center gap-3 pt-1">
-          <button className="btn-primary" disabled={pending}>{pending ? "Saving…" : submitLabel}</button>
+          <button className={submitClass} disabled={pending}>{pending ? "Saving…" : submitLabel}</button>
         </div>
       </form>
     </ErrCtx.Provider>
