@@ -1,4 +1,4 @@
-"""Builds the texture set. usage: python3 build_textures.py <downloads dir> <assets dir>"""
+"""Builds the texture set. usage: python3 build_textures.py <downloads dir> <assets dir>, or `road` as the first argument for the road textures only (no downloads needed)"""
 import sys,numpy as np; from PIL import Image,ImageDraw,ImageFont,ImageFilter; from scipy import ndimage as ndi
 D,O=sys.argv[1:3]; EZ=D+'/npm/ez/package/src/'; rng=np.random.default_rng(5)
 def im(p,n=None,mode='RGB'):
@@ -15,6 +15,86 @@ def fb(n,s0,o=5,g=.55):
 def tone(a,mean,sat=1.,con=1.):
     l=lum(a)[...,None]; b=l+(a-l)*sat; m=b.mean((0,1)); return np.clip((b-m)*con*np.array(mean)/np.maximum(m,1e-3)+np.array(mean),0,1)
 def flat(a,s=90): return np.clip(a/np.maximum(wblur(a,s),.02)*a.mean((0,1)),0,1)  # remove large light/dark blotches
+# ---- roads
+def vor(n,cells,r=None):
+    r=r or rng; c=n/cells; px=(r.random((cells,cells))+np.arange(cells))*c; py=(r.random((cells,cells))+np.arange(cells)[:,None])*c; val=r.random((cells,cells))
+    Y,X=np.mgrid[0:n,0:n]; ci=(Y/c).astype(int); cj=(X/c).astype(int); f1=np.full((n,n),1e9);f2=f1.copy();v=np.zeros((n,n))
+    for a in(-1,0,1):
+        for b in(-1,0,1):
+            i=(ci+a);j=(cj+b); dx=px[i%cells,j%cells]+(j-j%cells)*c-X; dy=py[i%cells,j%cells]+(i-i%cells)*c-Y; d_=np.sqrt(dx*dx+dy*dy); n1=d_<f1
+            f2=np.where(n1,f1,np.minimum(f2,d_)); v=np.where(n1,val[i%cells,j%cells],v); f1=np.where(n1,d_,f1)
+    return f1/c,f2/c,v
+def road():
+    """Road surfaces for js/road.js. road.webp: grey tiles of 2 x 2 m, albedo on the left and height on the right, one material per row
+    (asphalt, rubble masonry, concrete, loose gravel, pavers). road_w.webp: wear of 12 x 24 m of road, one grey tile per channel
+    (distance to open cracks, distance to sealed cracks, oil and stains, tyre marks)."""
+    N=1024; r=np.random.default_rng(11); Y,X=np.mgrid[0:N,0:N]
+    tn=lambda s,sy=None:(lambda a:a/a.std())(ndi.gaussian_filter(r.normal(size=(N,N)).astype(np.float32),(s if sy is None else sy,s),mode='wrap'))
+    hp=lambda a,s:a-wblur(a.astype(np.float32),s)+a.mean() # no large blotches, so the tile cannot be recognised
+    n01=lambda a:(a-a.min())/(a.max()-a.min())
+    S=[]
+    # asphalt: 8 to 14 mm stones with worn flat tops in a dark, slightly sunken mortar of bitumen and sand
+    f1,f2,v=vor(N,150,r); g1,g2,u=vor(N,260,r); k1=np.clip((f2-f1)*2.6,0,1)**.55; k2=np.clip((g2-g1)*2.2,0,1)**.6; top=v>.42; sand=tn(.7)
+    h=np.where(top,.50+.40*k1*(.75+.25*v),np.where(u>.35,.30+.32*k2,.22))+.030*sand+.025*tn(3); h=np.clip(hp(h,26),0,1); tone_=np.where(top,.36+.62*v**2.2*(.7+.6*u),.30+.22*u)
+    al=tone_*(.50+.62*np.clip((h-.25)*1.7,0,1))+.035*sand+.03*tn(2); S.append((np.clip(hp(al,20)*1.02,0,1),h))
+    # rubble masonry: rough stones of 15 to 30 cm set in light mortar
+    w1,w2=tn(26)*7,tn(26)*7; f1,f2,v=vor(N,9,r); yi=(Y+w1).astype(int)%N; xi=(X+w2).astype(int)%N; e=(f2-f1)[yi,xi]; v=v[yi,xi]; st=np.clip((e-.055)*7,0,1); dome=1-(1-np.clip(e*2.2,0,1))**3
+    rg=fbr(r,N,40,6,.6)*.10+.04*tn(1.6); h=np.where(st>0,.34+.50*st**.6*(.72+.28*dome)+rg*.8*st,.30+.02*tn(2)); al=np.where(st>.35,(.26+.52*v)*(1+.55*rg+.10*tn(3))+.03*tn(1),.62+.05*tn(5)+.03*tn(1.2))*(.72+.28*np.clip(np.abs(st-.30)*3.2,0,1)); S.append((np.clip(al,0,1),np.clip(h,0,1)))
+    # concrete: cement skin, sand, air holes, faint boards
+    pf,_,pv=vor(N,70,r); hole=np.clip((pf-(.02+.17*(pv>.80)*pv))*16,0,1); sk=fbr(r,N,55,6,.6); h=.62+.045*sk+.03*tn(1)-.38*(1-hole); al=.60+.075*sk+.045*tn(1.1)+.035*tn(9,2)-.26*(1-hole); S.append((np.clip(al,0,1),np.clip(h,0,1)))
+    # loose gravel and grit: height is zero between the stones, so a threshold on it sets how much lies about
+    h=np.zeros((N,N)); al=np.full((N,N),.5)
+    for cells,den,s0 in((230,.55,.30),(110,.42,.48),(46,.30,.72),(24,.16,1.)):
+        f1,f2,v=vor(N,cells,r); a=fbr(r,N,900/cells/2,2,.5)*.05; q=np.clip(1-(f1+a)/(.12+.30*((v*7.3)%1)),0,1)*(v<den); k=np.sqrt(q)*s0; al=np.where(k>h,.22+.70*((v*31.7)%1)*(.75+.25*q),al); h=np.maximum(h,k)
+    S.append((np.clip(al+.04*tn(1),0,1),np.clip(h,0,1)))
+    # pavers: 20 x 10 cm blocks laid herringbone, each a little higher or tilted
+    U=X*20/N; V=Y*20/N; a=np.floor(U).astype(int); b=np.floor(V).astype(int); d=(a-b)%4; ox=np.where(d==1,a-1,a); oy=np.where(d==2,b-1,b); hz=d<2; lx=U-ox; ly=V-oy; W=np.where(hz,2.,1.); H=np.where(hz,1.,2.)
+    i=(ox%20)*20+oy%20; t=[r.random(400)[i] for _ in range(4)]; ed=np.minimum(np.minimum(lx,W-lx),np.minimum(ly,H-ly))+.010*tn(4)+.006*tn(1.5); chip=tn(7)>2.35
+    k=np.clip((ed-.022-.05*chip)/.085,0,1); h=.12+(.62+.13*(t[0]-.5)+(lx/W-.5)*(t[1]-.5)*.16+(ly/H-.5)*(t[2]-.5)*.16)*k**.5+.022*tn(1.1)*k+.02*tn(6)*k; al=np.where(k>.02,(.50+.30*(t[3]-.5)+.06*tn(1.2)+.06*fbr(r,N,30,5,.6)),.20+.03*tn(2))*(.52+.48*np.clip(k*1.4,0,1)); S.append((np.clip(al,0,1),np.clip(h,0,1)))
+    im_=np.vstack([np.hstack([a,b]) for a,b in S]).astype(np.float32); Image.fromarray(np.round(np.clip(im_,0,1)*255).astype(np.uint8)).save(f'{O}/road.webp',quality=58,method=6)
+    # ---- wear, drawn at twice the size: u across the road (12 m), v along it (24 m)
+    M=2048; sx,sy=12/M,24/M; I=[Image.new('L',(M,M),0) for _ in range(2)]; dr=[ImageDraw.Draw(q) for q in I]
+    def path(x,y,a,L,layer,wob=.35,step=.05,br=0.):
+        pts=[(x,y)]; a0=a
+        for k in range(int(L/step)):
+            a+=r.normal(0,wob); a+=(a0-a)*.22
+            x+=np.cos(a)*step; y+=np.sin(a)*step
+            if not(.15<x<11.85 and .5<y<23.5): break
+            pts.append((x,y))
+            if br and r.random()<br*step: path(x,y,a+r.choice([-1,1])*r.uniform(.5,1.2),L*r.uniform(.12,.4),layer,wob,step,br*.5)
+        if len(pts)>2: dr[layer].line([(p/sx,q/sy) for p,q in pts],fill=255,width=1)
+    P=np.pi
+    for x,L in((3.0,9),(9.1,7),(6.1,8),(9.0,5),(2.9,4)): path(x+r.normal(0,.05),r.uniform(1,14),P/2,L,0,.22,br=.10) # along the paving seams
+    for k in range(6): y=2.+k*3.7+r.uniform(-.8,.8); path(r.choice([.3,6.2]),y,r.normal(0,.12),r.uniform(2.,5.6),0,.42,br=.22)
+    for k in range(5): path(r.uniform(1,11),r.uniform(2,21),r.uniform(0,2*P),r.uniform(.6,1.8),0,.5,br=.5)
+    for x,y,a,L in((.3,4.6,.06,5.8),(6.4,11.2,-.05,5.2),(3.1,13.,P/2,7.5),(9.0,2.,P/2,5.),(1.2,18.6,.35,3.2),(7.2,19.6,.02,4.4)): path(x,y,a,L,1,.24,br=.10)
+    mk=[np.asarray(q)>0 for q in I]
+    # crazed areas in the wheel tracks: crack cells about 12 cm wide
+    Yy,Xx=np.mgrid[0:M,0:M]; xx=Xx*sx; yy=Yy*sy; bl=np.full((M,M),-1.)
+    for x,y,a,b in((2.25,8.6,.34,1.5),(9.75,15.2,.40,1.9),(3.85,20.6,.30,1.0),(8.1,5.6,.28,.8)): bl=np.maximum(bl,1-np.sqrt(((xx-x)/a)**2+((yy-y)/b)**2))
+    q=ndi.gaussian_filter(r.normal(size=(M,M)),(5,10)); bl+=q/q.std()*.16
+    cx,cy=92,184; jx,jy=r.random((cy,cx)),r.random((cy,cx)); gx,gy=xx/12*cx,yy/24*cy; ci,cj=gy.astype(int),gx.astype(int); F1=np.full((M,M),9.);F2=F1.copy()
+    for a in(-1,0,1):
+        for b in(-1,0,1): i=ci+a;j=cj+b; d_=np.hypot(j+jx[i%cy,j%cx]-gx,i+jy[i%cy,j%cx]-gy); n1=d_<F1; F2=np.where(n1,F1,np.minimum(F2,d_)); F1=np.where(n1,d_,F1)
+    mk[0]|=((F2-F1)<.09)&(bl>.12)
+    R=.12; sd=[np.clip(ndi.distance_transform_edt(~m,sampling=(sy,sx))/R,0,1) for m in mk]
+    dn=lambda a:a.reshape(N,2,N,2).mean((1,3)); xx=dn(xx); yy=dn(yy)
+    st=np.zeros((N,N)) # oil drips down the middle of the lanes, and a few old spills
+    for k in range(230): x=r.choice([2.9,9.1])+r.normal(0,.20); y=r.uniform(.3,23.7); s=r.uniform(.012,.06)*r.uniform(.6,1.6); st=np.maximum(st,np.exp(-(((xx-x)/s)**2+((yy-y)/(s*r.uniform(1,2.4)))**2))*r.uniform(.3,1))
+    for k in range(7): x=r.uniform(1,11); y=r.uniform(1.5,22.5); s=r.uniform(.15,.42); st=np.maximum(st,np.clip(1.15-np.sqrt(((xx-x)/s)**2+((yy-y)/(s*r.uniform(1,2)))**2)+.22*ndi.zoom(tn(20),1),0,1)*r.uniform(.25,.6))
+    sk=np.zeros((N,N)) # pairs of tyre marks that fade in and break up
+    for k in range(9):
+        x=r.uniform(2,10); y0=r.uniform(.6,14); L=r.uniform(3.,9.); c=r.uniform(-.012,.012); t=(yy-y0)/L; ctr=x+c*(yy-y0)**2+r.uniform(-.05,.05)*(yy-y0); f=np.clip(t*6,0,1)*np.clip((1-t)*2.2,0,1)*r.uniform(.45,1)
+        for o in(-.78,.78): sk=np.maximum(sk,np.clip((.115-np.abs(xx-ctr-o))/.03,0,1)*f*(.75+.25*np.cos((xx-ctr-o)*190)))
+    q=lambda a:np.round(np.clip(a,0,1)*31)/31 # 32 steps are enough and pack far smaller
+    Image.fromarray(np.round(np.vstack([np.hstack([q(dn(sd[0])),q(dn(sd[1]))]),np.hstack([q(st),q(sk)])])*255).astype(np.uint8)).save(f'{O}/road_w.webp',lossless=True,method=6,quality=100)
+def fbr(r,n,s0,o=5,g=.55):
+    t=0;a=1
+    for k in range(o):
+        if s0/2**k>.4: q=wblur(r.normal(size=(n,n)).astype(np.float32),s0/2**k); t=t+a*q/q.std()
+        a*=g
+    return t/np.std(t)
+if D=='road': road(); sys.exit()
 N=1024
 # ---- ground layers: albedo+height / normal.xy+rough+ao
 g0=flat(im(D+'/bab/grass.png',N)); g1=flat(im(D+'/bab/grasslight-big.jpg',N)); d=flat(im(EZ+'app/public/dirt_color.jpg',N)); r=flat(im(D+'/bab/rockyGround_basecolor.png',N))
@@ -26,20 +106,10 @@ for i,(c,h) in enumerate(zip(L,H)):
     h=wblur(h,.7); h=(h-h.min())/(h.max()-h.min()); nx,ny=nrm(h,K[i]); a=np.clip(.55+.9*(h-wblur(h,5))*2.2+.25,0,1)
     al.append(c*(.55+.45*a)[...,None]); no.append(np.stack([nx,ny,a],2))
 save(np.vstack(al),'ground.webp',84); save(np.vstack(no),'ground_n.webp',80)
-# ---- asphalt, 5 m tile
-def vor(n,cells):
-    c=n//cells; px=(rng.random((cells,cells))+np.arange(cells))*c; py=(rng.random((cells,cells))+np.arange(cells)[:,None])*c; val=rng.random((cells,cells))
-    Y,X=np.mgrid[0:n,0:n]; ci=Y//c; cj=X//c; f1=np.full((n,n),1e9);f2=f1.copy();v=np.zeros((n,n))
-    for a in(-1,0,1):
-        for b in(-1,0,1):
-            i=(ci+a);j=(cj+b); dx=px[i%cells,j%cells]+(j-j%cells)*c-X; dy=py[i%cells,j%cells]+(i-i%cells)*c-Y; d_=np.sqrt(dx*dx+dy*dy); n1=d_<f1
-            f2=np.where(n1,f1,np.minimum(f2,d_)); v=np.where(n1,val[i%cells,j%cells],v); f1=np.where(n1,d_,f1)
-    return f1/c,f2/c,v
-f1,f2,v=vor(N,128); e1=np.clip((f2-f1)*3,0,1); a1,a2,v2=vor(N,256); e2=np.clip((a2-a1)*2.4,0,1)
-big=v>.52; h=np.where(big,.45+.55*e1**.6,.30*e2+.18*v2); h=h*(1+.12*tnoise(N,30)); al_=np.where(big,.16+.21*v**2*(1.1-.35*(v2>.8)),.115+.07*v2)*(.55+.45*np.clip(h*1.5,0,1)); al_*=1+.07*tnoise(N,50)+.05*tnoise(N,12)
+# ---- the crack channel and two cloud channels of noise.webp
+road()
 warp=(np.stack([tnoise(N,24),tnoise(N,24)])*7).astype(int); c1,c2,_=vor(N,8); ck=(c2-c1); Y,X=np.mgrid[0:N,0:N]; ck=ck[(Y+warp[0])%N,(X+warp[1])%N]; crk=np.exp(-ck*150)*np.clip(tnoise(N,70)*.8+.1,0,1)
-hh=wblur(h,.8); nx,ny=nrm(hh,3.2); rough=np.clip(.80-.16*(h>.7)+.05*tnoise(N,20),0,1)
-save(np.stack([al_*1.02,al_,al_*.97],2),'asphalt.webp',82); save(np.stack([nx,ny,rough],2),'asphalt_n.webp',80); save(np.stack([crk,np.clip(.5+.17*fb(N,90,5),0,1),np.clip(.5+.17*fb(N,28,5),0,1)],2),'noise.webp',85)
+save(np.stack([crk,np.clip(.5+.17*fb(N,90,5),0,1),np.clip(.5+.17*fb(N,28,5),0,1)],2),'noise.webp',85)
 # ---- leaf atlas
 T=512; at=np.zeros((T*2,T*4,4),np.float32)
 def cut(p,fn):
