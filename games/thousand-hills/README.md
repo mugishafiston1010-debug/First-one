@@ -1,9 +1,9 @@
 # Thousand Hills
 
-A 3D racing game on a 5.8 km mountain circuit above Lake Kivu, Rwanda. It runs in the browser with WebGL 2, on computers and phones.
+A 3D racing game in Rwanda with two circuits: 6.1 km on the real streets of Kigali, and 5.8 km on a mountain road above Lake Kivu. It runs in the browser with WebGL 2, on computers and phones.
 
 - Race five rivals over two laps, or chase your own ghost lap in time trial
-- Three conditions: golden hour, midday and evening rain
+- Four conditions: golden hour, midday, evening rain and night
 - Four cameras: chase, far chase, cockpit and bonnet
 - Keyboard, gamepad and touch controls
 
@@ -40,6 +40,8 @@ Drifting and following another car closely fill the boost bar.
 | `js/main.js` | Start-up, menu, input, cameras, frame loop |
 | `js/race.js`, `js/physics.js`, `js/track.js` | Race rules, rivals, car physics, circuit. No rendering, tested in Node |
 | `js/world.js`, `js/road.js`, `js/flora.js` | Terrain, sky, lake, road, buildings, trees, grass |
+| `js/city.js` | Kigali: buildings, Convention Centre, street lamps, palms, roundabouts, city lights |
+| `js/traffic.js`, `js/street.js`, `js/signs.js` | Ordinary traffic, street life, signs and street furniture |
 | `js/cars.js`, `js/post.js`, `js/audio.js` | Cars and particles, film-style image processing, synthesised sound |
 | `js/core.js`, `js/core-math.js` | Shared lighting, quality levels, file loading, maths |
 | `tools/` | Scripts that generated everything in `assets/`. `to_json.mjs` turns the binary models into the JSON the game loads |
@@ -47,8 +49,8 @@ Drifting and following another car closely fill the boost bar.
 ## Tests
 
 ```
-node tests/physics.test.mjs
-node tests/race.test.mjs
+node tests/physics.test.mjs kigali   # or kivu
+node tests/race.test.mjs kigali      # or kivu
 node tests/assets.test.mjs
 node tests/play.test.mjs desktop   # also: trial, phone, landscape. Needs Playwright
 ```
@@ -61,6 +63,8 @@ node tests/play.test.mjs desktop   # also: trial, phone, landscape. Needs Playwr
 - Trees: generated with [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck, MIT (`vendor/ez-tree.LICENSE.txt`), with textures from Poly Haven and TextureCan.
 - Ground textures: [Babylon.js Assets](https://github.com/BabylonJS/Assets), CC BY 4.0, recoloured and repacked.
 - Engine, water normals and grass texture: [three.js](https://threejs.org), MIT (`vendor/three.LICENSE.txt`).
+- Kigali map: streets and buildings from [Overture Maps](https://overturemaps.org), which contains data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), Microsoft ML Buildings (ODbL) and [Google Open Buildings](https://sites.research.google/gr/open-buildings/) (CC BY 4.0). Building heights: Google Open Buildings 2.5D Temporal (CC BY 4.0). `assets/kigali/` is derived from these databases and is available under the ODbL.
+- Kigali elevation: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
 - Fonts: Saira and Saira Condensed, SIL Open Font License (`vendor/saira.OFL.txt`).
 
-The terrain, circuit, skies, buildings, code and sound were made for this game.
+The Lake Kivu terrain and circuit, the skies, building models, code and sound were made for this game. The Kigali circuit follows real streets, joined into one lap and widened to 12 m for racing.

@@ -1,17 +1,17 @@
 // Trees with three levels of detail, billboards rendered at load, tree shadows, and GPU-placed grass and tea.
-import {THREE,U,fx,WORLD,COMMON,TERRAIN_GLSL,loadJSON,meshPack,pixels,textureArray,clamp,lerp} from './core.js';
+import {THREE,U,fx,place,mapFile,WORLD,COMMON,TERRAIN_GLSL,loadJSON,meshPack,pixels,textureArray,clamp,lerp} from './core.js';
 import {LAYER_REFLECT} from './world.js';
 const TYPES=['broadA','broadB','euca','pine','bush','banana'],BARK=[0,0,1,2,0,3];
-const LEAF_LIGHT=['lights_fragment_begin',`{float bk=pow(saturate(dot(-geometryViewDir,directLight.direction)),4.);float wrapL=saturate(dot(-normal,directLight.direction)*.6+.4);reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.0,1.08,.40)*(.62*bk+.20*wrapL)*.50;}`];
+const LEAF_LIGHT=['lights_fragment_begin',`{float bk=pow(saturate(dot(-geometryViewDir,directLight.direction)),4.);float wrapL=saturate(dot(-normal,directLight.direction)*.6+.4);reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.0,1.08,.40)*(.62*bk+.20*wrapL)*.50;reflectedLight.directSpecular+=rimLight(normal,geometryViewDir,directLight.direction,directLight.color,.5)*diffuseColor.rgb*.8;if(uLamp>0.){float pl=texture2D(uNoise,vWP.xz*.0065).g;reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.55,.18)*uNight*uLamp*(.06+.75*smoothstep(.48,.75,pl))*(.6+.4*max(0.,-(normal*mat3(viewMatrix)).y));}}`];
 // Coverage comes from alpha, but the stored alpha must stay 1: motion blur uses it to tell scenery from cars.
 const KEEPA={blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.ZeroFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor};
 const FADE=/*glsl*/`uniform vec4 uFade;varying float vF;`;
 export class Flora{
-  constructor(scene,renderer,track,Q){Object.assign(this,{scene,renderer,track,Q});this.group=new THREE.Group();scene.add(this.group);this.fade={value:new THREE.Vector4(Q.t0,Q.t1,0,0)}}
-  async load(){const Q=this.Q,[rows,packs,rgb,al,bark,barkN]=await Promise.all([loadJSON('trees.json'),meshPack('flora.json'),pixels('leaves.webp',Q.det?1:.5),pixels('leaves_a.webp',Q.det?1:.5),textureArray('bark.webp',4,{srgb:true,scale:Q.gscale}),textureArray('bark_n.webp',4,{scale:Q.gscale})]);
+  constructor(scene,renderer,track,Q,world){Object.assign(this,{scene,renderer,track,Q,world});this.group=new THREE.Group();scene.add(this.group);this.fade={value:new THREE.Vector4(Q.t0,Q.t1,0,0)}}
+  async load(){const Q=this.Q,[rows,packs,rgb,al,bark,barkN]=await Promise.all([loadJSON(mapFile('trees.json')),meshPack('flora.json'),pixels('leaves.webp',Q.det?1:.5),pixels('leaves_a.webp',Q.det?1:.5),textureArray('bark.webp',4,{srgb:true,scale:Q.gscale}),textureArray('bark_n.webp',4,{scale:Q.gscale})]);
     for(let i=0;i<rgb.w*rgb.h;i++)rgb.data[i*4+3]=al.data[i*4];const at=this.atlas=new THREE.DataTexture(rgb.data,rgb.w,rgb.h,THREE.RGBAFormat);at.colorSpace=THREE.SRGBColorSpace;at.magFilter=THREE.LinearFilter;at.minFilter=THREE.LinearMipmapLinearFilter;at.generateMipmaps=true;at.anisotropy=4;at.needsUpdate=true;
     // tree records
-    const R=rows.flat(),n=this.n=R.length,T=this.T={x:new Float32Array(n),y:new Float32Array(n),z:new Float32Array(n),s:new Float32Array(n),r:new Float32Array(n),t:new Uint8Array(n),c:new Uint8Array(n)};this.cells=new Map();
+    const R=Array.isArray(rows[0][0])?rows.flat():rows,n=this.n=R.length,T=this.T={x:new Float32Array(n),y:new Float32Array(n),z:new Float32Array(n),s:new Float32Array(n),r:new Float32Array(n),t:new Uint8Array(n),c:new Uint8Array(n)};this.cells=new Map();
     for(let i=0;i<n;i++){const[x,z,t,s,r,c]=R[i];T.x[i]=x/20;T.z[i]=z/20;T.t[i]=t;T.s[i]=s/128;T.r[i]=r/256*Math.PI*2;T.c[i]=c;T.y[i]=this.track.ground(T.x[i],T.z[i])-.12;const k=(Math.floor(T.x[i]/64)+100)*1000+Math.floor(T.z[i]/64)+100;if(!this.cells.has(k))this.cells.set(k,[]);this.cells.get(k).push(i)}
     // geometry
     this.geo={};this.size=TYPES.map(()=>[0,0]);for(const m of packs){const c=m.attr.pos.length/4,P=new Float32Array(c*3);for(let i=0;i<c;i++)for(let k=0;k<3;k++)P[i*3+k]=m.attr.pos[i*4+k]/1000;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));const N=new Int8Array(c*3);for(let i=0;i<c;i++)for(let k=0;k<3;k++)N[i*3+k]=m.attr.nor[i*4+k];g.setAttribute('normal',new THREE.BufferAttribute(N,3,true));g.setAttribute('uv',new THREE.BufferAttribute(m.attr.uv,2));g.setAttribute('aC',new THREE.BufferAttribute(m.attr.col,4,true));g.setIndex(new THREE.BufferAttribute(m.index,1));this.geo[m.name+m.mat+m.lod]=g;const t=TYPES.indexOf(m.name);for(let i=0;i<c;i++){this.size[t][0]=Math.max(this.size[t][0],Math.hypot(P[i*3],P[i*3+2]));this.size[t][1]=Math.max(this.size[t][1],P[i*3+1])}}
@@ -61,12 +61,21 @@ export class Flora{
   grass(){const Q=this.Q,S=this.gp=12,cnt=Math.round(S*S*9.5*Q.grass),R=Q.grassR;let sd=77;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const P=[],C=[],I=[],K=[];
     for(let i=0;i<cnt;i++){const x=r()*S,z=r()*S,a=r()*Math.PI,q=r(),t=r();for(let k=0;k<2;k++){const b=P.length/3,A=a+k*Math.PI/2+r()*.4,c=Math.cos(A),s=Math.sin(A);for(const[u,v]of[[-1,0],[1,0],[1,1],[-1,1]]){P.push(c*u,v,s*u);C.push(x,z,q,t)}I.push(b,b+1,b+2,b,b+2,b+3)}}
     const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3==1?1:0),3));g.setAttribute('aG',new THREE.Float32BufferAttribute(C,4));g.setIndex(I);const max=Math.ceil((2*R/S+2)**2);this.gO=new THREE.InstancedBufferAttribute(new Float32Array(max*2),2);this.gO.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aO',this.gO);g.instanceCount=0;const a2c=Q.msaa>0;
-    const m=fx(new THREE.MeshStandardMaterial({roughness:.8,side:THREE.DoubleSide,alphaToCoverage:a2c,...(a2c?KEEPA:{})}),{key:'grass'+a2c,u:{uAt:{value:this.atlas},uR:{value:R}},vp:'attribute vec4 aG;attribute vec2 aO;varying vec3 vU;varying vec3 vT;varying vec3 vGnd;uniform float uR;uniform sampler2D uTN,uMask;'+COMMON+TERRAIN_GLSL,v:[['beginnormal_vertex',/*glsl*/`
+    const gm0=new THREE.MeshStandardMaterial({roughness:.8,side:THREE.DoubleSide,alphaToCoverage:a2c,...(a2c?KEEPA:{})});if(place.map.city)gm0.defines={...gm0.defines,CITY:1};const m=fx(gm0,{key:'grass'+a2c+place.id,u:{uAt:{value:this.atlas},uR:{value:R},...(place.map.city?{uStreet:this.world.gu.uStreet}:{})},vp:'attribute vec4 aG;attribute vec2 aO;varying vec3 vU;varying vec3 vT;varying vec3 vGnd;uniform float uR;uniform sampler2D uTN,uMask;'+(place.map.city?'uniform sampler2D uStreet;\n':'')+COMMON+TERRAIN_GLSL,v:[['beginnormal_vertex',/*glsl*/`
         vec2 gc=aO+aG.xy;vec4 tr=terr(gc);vec2 tq=gc/${WORLD}.+.5;vec3 gm=textureLod(uMask,tq,0.).rgb;vec2 gn=textureLod(uTN,tq,0.).rg*2.-1.;vGnd=normalize(vec3(gn.x,sqrt(max(.05,1.-dot(gn,gn))),gn.y));objectNormal=vGnd;`],['begin_vertex',/*glsl*/`
         vec3 v1=textureLod(uNoise,gc/410.,0.).rgb,v2=textureLod(uNoise,gc.yx/97.+.37,0.).rgb,v3=textureLod(uNoise,gc/23.+.11,0.).rgb;float gd=distance(vec3(gc.x,tr.x,gc.y),cameraPosition);
-        float dry=clamp((v1.y-.42)*2.3+(v2.z-.5)*1.4,0.,1.);float tea=smoothstep(.35,.6,gm.r);float ph=(tr.x*1.9+dot(gc,vec2(.35,.22)))*1.05+v3.x*1.6;float row=smoothstep(.16,.26,abs(fract(ph)-.5));
-        float hgt=mix(.20,.66,aG.z*aG.z)*(.70+.75*v3.z)*(1.+.6*dry*step(.6,aG.w));float wid=.20+.17*aG.w;float tile=(aG.w>.86&&dry>.35)?3.:1.;float keep=1.;
-        keep*=smoothstep(6.55+aG.w*1.3,7.6+aG.w*1.6,tr.y);keep*=step(.9,tr.x);keep*=smoothstep(.42,.62,vGnd.y);keep*=1.-smoothstep(.45,.95,gm.b*(1.-.55*smoothstep(7.5,10.,tr.y)))*.9*step(aG.w*.8,gm.b);keep*=1.-tr.w*.35;
+        float dry=clamp((v1.y-.42)*2.3+(v2.z-.5)*1.4,0.,1.);float lawn=0.;
+#ifdef CITY
+        lawn=smoothstep(.1,.45,gm.r);float tea=0.;
+#else
+        float tea=smoothstep(.35,.6,gm.r);
+#endif
+        float ph=(tr.x*1.9+dot(gc,vec2(.35,.22)))*1.05+v3.x*1.6;float row=smoothstep(.16,.26,abs(fract(ph)-.5));
+        float hgt=mix(.20,.66,aG.z*aG.z)*(.70+.75*v3.z)*(1.+.6*dry*step(.6,aG.w));float wid=.20+.17*aG.w;hgt=mix(hgt,.085+.05*aG.z,lawn);dry*=1.-lawn;float tile=(aG.w>.86&&dry>.35)?3.:1.;float keep=1.;
+        keep*=smoothstep(6.55+aG.w*1.3,7.6+aG.w*1.6,tr.y);keep*=step(seaY(gc)+.9,tr.x);keep*=smoothstep(.42,.62,vGnd.y);keep*=1.-smoothstep(.45,.95,gm.b*(1.-.55*smoothstep(7.5,10.,tr.y)))*.9*step(aG.w*.8,gm.b);keep*=1.-tr.w*.35;
+#ifdef CITY
+        {vec3 s3=textureLod(uStreet,tq,0.).rgb;keep*=step(max(s3.r,s3.g)*255.,104.)*step(s3.b,.3);}
+#endif
         if(tea>.5){tile=2.;hgt=(.72+.16*aG.z)*row;wid=.46;keep=row*step(9.,tr.y);}
         float edge=smoothstep(uR,uR*.62,gd+aG.z*uR*.25);hgt*=keep*edge;wid*=step(.05,hgt);
         vec2 wd=vec2(sin(uTime*1.7+gc.x*.35+gc.y*.12),cos(uTime*1.3+gc.y*.31))*.11+vec2(sin(uTime*5.+gc.x*2.1),0.)*.025;transformed=vec3(gc.x+position.x*wid,tr.x+position.y*hgt-.03,gc.y+position.z*wid);transformed.xz+=wd*uWind*position.y*hgt*(tea>.5?.15:1.6);
@@ -78,5 +87,5 @@ export class Flora{
     for(let a=c0;a<=c1;a++)for(let b=d0;b<=d1;b++){const L=this.cells.get((a+100)*1000+b+100);if(!L)continue;for(const i of L){const dx=T.x[i]-cx,dy=T.y[i]-cy,dz=T.z[i]-cz,d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>t1)continue;const t=T.t[i],s=T.s[i],h=this.size[t][1]*s;sp.center.set(T.x[i],T.y[i]+h*.5,T.z[i]);sp.radius=Math.max(h*.55,this.size[t][0]*s)*1.1;if(!fr.intersectsSphere(sp))continue;
         const c=Math.cos(T.r[i])*s,n=Math.sin(T.r[i])*s;for(let l=0;l<2;l++){if(l==0?d>t0:d<t0-10)continue;const im=this.near[t][l]?.[0];if(!im)continue;const k=t*2+l;if(cnt[k]>=im.instanceMatrix.count)continue;const o=cnt[k]++*16,E=im.instanceMatrix.array;E[o]=c;E[o+1]=0;E[o+2]=-n;E[o+3]=0;E[o+4]=0;E[o+5]=s;E[o+6]=0;E[o+7]=0;E[o+8]=n;E[o+9]=0;E[o+10]=c;E[o+11]=0;E[o+12]=T.x[i];E[o+13]=T.y[i];E[o+14]=T.z[i];E[o+15]=1}}}
     for(let t=0;t<6;t++)for(let l=0;l<2;l++){const p=this.near[t][l];if(!p)continue;const n=cnt[t*2+l];p[0].count=p[1].count=n;p[0].visible=p[1].visible=n>0;if(n){const A=p[0].instanceMatrix;A.clearUpdateRanges();A.addUpdateRange(0,n*16);A.needsUpdate=true}}
-    if(this.grassM){const S=this.gp,R=this.Q.grassR,O=this.gO.array;let n=0;const a0=Math.floor((cx-R)/S),a1=Math.floor((cx+R)/S),b0=Math.floor((cz-R)/S),b1=Math.floor((cz+R)/S);sp.radius=S*.75+1;for(let a=a0;a<=a1;a++)for(let b=b0;b<=b1;b++){const x=(a+.5)*S,z=(b+.5)*S;if(Math.hypot(x-cx,z-cz)>R+S*.6)continue;sp.center.set(x,this.track.ground(x,z),z);if(sp.center.y<.2||!fr.intersectsSphere(sp))continue;O[n*2]=a*S;O[n*2+1]=b*S;n++}this.grassM.geometry.instanceCount=n;this.grassM.visible=n>0;this.gO.needsUpdate=true}}
+    if(this.grassM){const S=this.gp,R=this.Q.grassR,O=this.gO.array;let n=0;const a0=Math.floor((cx-R)/S),a1=Math.floor((cx+R)/S),b0=Math.floor((cz-R)/S),b1=Math.floor((cz+R)/S);sp.radius=S*.75+1;for(let a=a0;a<=a1;a++)for(let b=b0;b<=b1;b++){const x=(a+.5)*S,z=(b+.5)*S;if(Math.hypot(x-cx,z-cz)>R+S*.6)continue;sp.center.set(x,this.track.ground(x,z),z);if(sp.center.y<(this.track.sea?-99:.2)||!fr.intersectsSphere(sp))continue;O[n*2]=a*S;O[n*2+1]=b*S;n++}this.grassM.geometry.instanceCount=n;this.grassM.visible=n>0;this.gO.needsUpdate=true}}
 }

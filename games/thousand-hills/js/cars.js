@@ -11,7 +11,12 @@ function carMat(o,key,{f=[],u={}}={}){const m=new THREE.MeshPhysicalMaterial(o);
 #ifdef USE_CLEARCOAT
 clearcoatSpecularIndirect*=mix(1.,so,.8);
 #endif
-}`],['dithering_fragment','gl_FragColor.a*=0.;']]});
+}`],['lights_fragment_end',`
+if(uLamp>0.){float up=max(0.,(normal*mat3(viewMatrix)).y);reflectedLight.indirectDiffuse+=material.diffuseColor*vec3(1.,.62,.28)*uNight*(.25+1.5*up)*vAO;}
+#ifdef USE_CLEARCOAT
+reflectedLight.directSpecular+=rimLight(geometryNormal,geometryViewDir,directLight.direction,directLight.color,vAO)*.30*vAO;
+#endif
+`],['dithering_fragment','gl_FragColor.a*=0.;']]});
   const b=m.onBeforeCompile;m.onBeforeCompile=s=>{b(s);const ch=THREE.ShaderChunk.envmap_physical_pars_fragment.replace(ENV_RE,`if(uCubeOn>.5)return textureLod(uCube,reflectVec,pow(roughness,.72)*uCubeL).rgb*envMapIntensity;\nvec4 envMapColor=textureLod(envMap,envMapRotation*reflectVec,roughnessToMip(roughness));return envMapColor.rgb*envMapIntensity;`);if(!ch.includes('uCubeOn'))console.warn('reflection hook missing');s.fragmentShader=s.fragmentShader.replace('#include <envmap_physical_pars_fragment>',ch)};return m}
 
 export class Fleet{

@@ -2,7 +2,7 @@
 import {clamp,lerp,sstep,wrap} from './core-math.js';
 export class Track{
   constructor(j,height){ // height: {data:Float32Array(n*n*4), n, size}
-    const P=j.p,N=this.N=P.length;this.length=j.length;this.ds=j.length/N;this.half=j.half;this.edge=j.half+3.4;this.limit=j.half+2.75;this.bridge=j.bridge;this.houses=j.houses;this.h=height;
+    const P=j.p,N=this.N=P.length;this.length=j.length;this.ds=j.length/N;this.half=j.half;this.edge=j.half+3.4;this.limit=j.half+2.75;this.bridge=j.bridge;this.houses=j.houses;this.sea=j.sea??null;this.kinds=j.kinds??null;this.names=j.names??null;this.city=j.kinds?j:null;this.h=height;
     const F=()=>new Float32Array(N+1);const x=this.x=F(),y=this.y=F(),z=this.z=F(),b=this.bank=F(),tx=this.tx=F(),tz=this.tz=F(),k=this.k=F(),g=this.grade=F();
     for(let i=0;i<=N;i++){const p=P[i%N];x[i]=p[0];y[i]=p[1];z[i]=p[2];b[i]=p[3]}
     for(let i=0;i<N;i++){const a=wrap(i-1,N),c=(i+1)%N;let dx=x[c]-x[a],dz=z[c]-z[a];const l=Math.hypot(dx,dz);tx[i]=dx/l;tz[i]=dz/l;g[i]=(y[c]-y[a])/l}
@@ -15,7 +15,9 @@ export class Track{
       for(let i=0;i<N;i++){const a=wrap(i-st,N),c=(i+st)%N;const mx=(px[a]+px[c])/2-px[i],mz=(pz[a]+pz[c])/2-pz[i];L[i]=clamp(L[i]+(-mx*this.tz[i]+mz*this.tx[i])*.85,-w,w)}}
     for(let r=0;r<6;r++){const q=L.slice();for(let i=0;i<N;i++)L[i]=(q[wrap(i-1,N)]+q[i]*2+q[(i+1)%N])/4}L[N]=L[0];
     const V=this.speed=new Float32Array(N+1);for(let i=0;i<N;i++){px[i]=this.x[i]-this.tz[i]*L[i];pz[i]=this.z[i]+this.tx[i]*L[i]}
-    this.lk=new Float32Array(N+1);for(let i=0;i<N;i++){const a=wrap(i-3,N),c=(i+3)%N,ax=px[i]-px[a],az=pz[i]-pz[a],bx=px[c]-px[i],bz=pz[c]-pz[i];const cr=(ax*bz-az*bx)/((Math.hypot(ax,az)*Math.hypot(bx,bz)*Math.hypot(px[c]-px[a],pz[c]-pz[a]))/2);this.lk[i]=cr;const hold=13.2+9.81*Math.abs(this.bank[i])*.8;V[i]=Math.min(86,Math.sqrt(hold/Math.max(Math.abs(cr),1e-4)))}
+    this.lk=new Float32Array(N+1);for(let i=0;i<N;i++){const a=wrap(i-3,N),c=(i+3)%N,ax=px[i]-px[a],az=pz[i]-pz[a],bx=px[c]-px[i],bz=pz[c]-pz[i];const cr=(ax*bz-az*bx)/((Math.hypot(ax,az)*Math.hypot(bx,bz)*Math.hypot(px[c]-px[a],pz[c]-pz[a]))/2);this.lk[i]=cr}
+    // the tightest part of a bend sets its speed, and a crest takes weight off the tyres
+    for(let i=0;i<N;i++){let cr=0;for(let k=-2;k<=2;k++)cr=Math.max(cr,Math.abs(this.lk[(i+k+N)%N]));const vc=(this.grade[(i+4)%N]-this.grade[wrap(i-4,N)])/(8*this.ds),hold=13.2+9.81*Math.abs(this.bank[i])*.8;V[i]=Math.min(86,Math.sqrt(hold/Math.max(cr+Math.max(0,-vc)*1.1,1e-4)))}
     for(let p=0;p<2;p++){for(let i=N-1;i>=0;i--){const n=V[(i+1)%N];V[i]=Math.min(V[i],Math.sqrt(n*n+2*(9.6+9.81*this.grade[i])*this.ds))}
       for(let i=0;i<N;i++){const q=V[wrap(i-1,N)];const acc=clamp(420/Math.max(q,20)-q*q*.00055,.4,9)-9.81*this.grade[i];V[i]=Math.min(V[i],Math.sqrt(q*q+2*Math.max(acc,.2)*this.ds))}}V[N]=V[0]}
   wrapS(s){return((s%this.length)+this.length)%this.length}
@@ -31,5 +33,5 @@ export class Track{
     out.y=lerp(this.y[i],this.y[i+1],f)-clamp(out.lat,-this.edge,this.edge)*Math.tan(out.bank);return out}
   ground(x,z){const n=this.h.n,D=this.h.data;let u=(x/this.h.size+.5)*n-.5,v=(z/this.h.size+.5)*n-.5;u=clamp(u,0,n-1.001);v=clamp(v,0,n-1.001);const i=u|0,j=v|0,a=u-i,b=v-j,o=(j*n+i)*4;return(D[o]*(1-a)+D[o+4]*a)*(1-b)+(D[o+n*4]*(1-a)+D[o+n*4+4]*a)*b}
   /** Surface under a wheel. */
-  surf(x,z,hint,out={}){this.locate(x,z,hint,out);const a=Math.abs(out.lat);out.road=a<this.half+.15;out.h=a<this.edge?out.y:this.ground(x,z);out.kind=out.road?0:a<this.half+1.9?1:2;return out}
+  surf(x,z,hint,out={}){this.locate(x,z,hint,out);const a=Math.abs(out.lat);out.road=a<this.half+.15;out.h=a<this.edge?out.y:this.ground(x,z);out.kind=out.road?0:a<this.half+1.9||(this.city&&a<this.edge)?1:2;return out}
 }

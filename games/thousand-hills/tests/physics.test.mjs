@@ -1,6 +1,6 @@
-// Headless checks of the car model: node tests/physics.test.mjs
+// Headless checks of the car model: node tests/physics.test.mjs [kigali|kivu]
 import fs from 'fs';import {Track} from '../js/track.js';import {Car,autopilot} from '../js/physics.js';
-const j=JSON.parse(fs.readFileSync(new URL('../assets/track.json',import.meta.url)));const n=8,flat={n,size:3072,data:new Float32Array(n*n*4).fill(5)};
+const j=JSON.parse(fs.readFileSync(new URL('../assets/'+(process.argv[2]=='kivu'?'':'kigali/')+'track.json',import.meta.url)));const n=8,flat={n,size:3072,data:new Float32Array(n*n*4).fill(5)};
 const t=new Track(j,flat);let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
 let ideal=0;for(let i=0;i<t.N;i++)ideal+=t.ds/t.speed[i];console.log('ideal lap',ideal.toFixed(1),'s  vmin',(Math.min(...t.speed.slice(0,t.N))*3.6).toFixed(0),'vmax',(Math.max(...t.speed)*3.6).toFixed(0));
 const DT=1/60;

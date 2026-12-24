@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Thousand Hills</title>
-<meta name="claude:search" content="A realistic 3D racing game set on a winding mountain road above Lake Kivu in Rwanda. The player races a concept sports car against five rivals or chases a ghost lap, at golden hour, midday or in evening rain. Works with keyboard, gamepad or touch. Similar to Forza Horizon or Need for Speed.">
+<meta name="claude:search" content="A realistic 3D racing game on the real streets of Kigali, Rwanda, and a mountain road above Lake Kivu. The player races a concept sports car against five rivals or chases a ghost lap, at golden hour, midday, night or in evening rain. Works with keyboard, gamepad or touch. Similar to Forza Horizon or Need for Speed.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0d1a20">
 <style>
@@ -48,6 +48,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #msg{left:0;right:0;top:25%;text-align:center;font:800 64px/1 "Saira Condensed",sans-serif}#msg.count{font-size:min(28vh,190px)}#msg.pop{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{from{transform:scale(1.5);opacity:0}}
 #wrong{left:50%;top:44%;transform:translateX(-50%);background:#c21a1a;padding:8px 22px;border-radius:6px;font:800 34px/1.1 "Saira Condensed";text-shadow:none;white-space:nowrap}
 #hint{left:50%;bottom:calc(26% + var(--b));transform:translateX(-50%);background:rgba(8,18,24,.8);padding:10px 18px;border-radius:6px;opacity:0;transition:opacity .4s;text-shadow:none;width:max-content;max-width:min(560px,88vw);text-align:center}#hint.on{opacity:1}
+#street{position:absolute;left:calc(206px + var(--l));bottom:calc(34px + var(--b));font:600 19px Saira,sans-serif;text-shadow:0 1px 6px rgba(0,0,0,.65)}.touch #street{left:0;right:0;text-align:center;bottom:auto;top:calc(58px + var(--t));font-size:15px}
 #map{left:calc(22px + var(--l));bottom:calc(18px + var(--b));width:176px;height:176px;-webkit-mask:radial-gradient(circle,#000 58%,transparent 71%);mask:radial-gradient(circle,#000 58%,transparent 71%)}
 #br{right:calc(30px + var(--r));bottom:calc(22px + var(--b));width:236px;text-align:right}
 #br .row{display:flex;align-items:flex-end;justify-content:flex-end;gap:12px}#spd{font:800 104px/.78 "Saira Condensed";letter-spacing:-.02em;font-variant-numeric:tabular-nums}#br .side{display:grid;justify-items:start;line-height:1;gap:5px}#gear{font:800 40px/.8 "Saira Condensed";color:var(--sun)}#br .side span{font-size:15px}
@@ -73,12 +74,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="stage" tabindex="-1"><canvas id="view" aria-label="Thousand Hills racing game"></canvas></div>
 
 <section id="menu" class="screen" hidden>
-  <header><h1>Thousand <br>Hills</h1><p>Race the mountain road above Lake Kivu, Rwanda.</p></header>
+  <header><h1>Thousand <br>Hills</h1><p id="where">Race the real streets of Kigali, Rwanda.</p></header>
   <div>
     <div class="set">
+      <div><span class="lab">Circuit</span><div class="seg" data-set="map"><button value="kigali">Kigali</button><button value="kivu">Lake Kivu</button></div></div>
       <div><span class="lab">Event</span><div class="seg" data-set="mode"><button value="race">Race</button><button value="trial">Time trial</button></div></div>
       <div id="lvl"><span class="lab">Rivals</span><div class="seg" data-set="level"><button value="easy">Relaxed</button><button value="normal">Fast</button><button value="hard">Expert</button></div></div>
-      <div><span class="lab">Conditions</span><div class="seg" data-set="weather"><button value="golden">Golden hour</button><button value="day">Midday</button><button value="storm">Evening rain</button></div></div>
+      <div><span class="lab">Conditions</span><div class="seg" data-set="weather"><button value="golden">Golden hour</button><button value="day">Midday</button><button value="storm">Evening rain</button><button value="night">Night</button></div></div>
       <div><span class="lab">Paint: <span id="pname"></span></span><div id="paints" data-set="paint"></div></div>
     </div>
     <div id="opts" hidden>
@@ -87,6 +89,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <p>Drive with arrow keys or WASD. Space is the handbrake, Shift is boost, C changes camera, B looks back, R returns to the road, P pauses. Gamepads work too.</p>
       <p>Drifting and slipstreaming fill the boost bar.</p>
       <p>Car: CarConcept by Eric Chadwick, Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, logos removed and geometry reduced. Trees: EZ-Tree by Daniel Greenheck. Ground textures: Babylon.js Assets (CC BY 4.0). Engine: three.js.</p>
+      <p>Kigali map: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors and Microsoft ML Buildings (ODbL), Google Open Buildings (CC BY 4.0), through the Overture Maps Foundation. Elevation: Copernicus DEM, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
     </div>
     <div class="main"><button id="go" class="cta">Start race</button><button id="more" class="quiet" aria-expanded="false" aria-controls="opts">Options</button><button id="fs" class="quiet">Full screen</button></div>
     <p id="pb"></p>
@@ -98,6 +101,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="gap"></div>
   <div id="tr"><button id="cm">Camera</button><button id="rs2">Reset</button><button id="pz">Pause</button></div>
   <div id="msg" role="status"></div><div id="wrong" hidden>Wrong way</div><div id="hint"></div>
+  <div id="street"></div>
   <canvas id="map" width="352" height="352"></canvas>
   <div id="br"><div class="row"><span id="spd">0</span><div class="side"><b id="gear">N</b><span>km/h</span></div></div><div id="rev"></div><div id="boost"><i></i></div></div>
   <div id="pad" class="tc"><i></i></div><button id="th" class="tc ped">Drift</button><button id="tn" class="tc ped">Boost</button><button id="tb" class="tc ped">Brake</button>
