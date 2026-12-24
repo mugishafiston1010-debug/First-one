@@ -34,12 +34,12 @@ const ROAD_MAIN=/*glsl*/`{
 #endif
   vec3 a=vec3(0.);float r=1.;vec2 nn=vec2(0.);
   if(asph>0.){
-    vec4 A=RD(p*.5,0.);float ti=floor(sd/24.),fl=h12(vec2(ti,3.))>.5?-1.:1.,fv=h12(vec2(ti,8.))>.5?-1.:1.;vec2 wk=vec2(fl/12.,fv/24.);vec4 W=textureGrad(uRd,vec3(p*wk+.5,5.),px*wk,py*wk);float da=max(max(fw.x,fw.y*.35),.003);
+    vec4 A=RD(p*.71,0.);float ti=floor(sd/24.),fl=h12(vec2(ti,3.))>.5?-1.:1.,fv=h12(vec2(ti,8.))>.5?-1.:1.;vec2 wk=vec2(fl/12.,fv/24.);vec4 W=textureGrad(uRd,vec3(p*wk+.5,5.),px*wk,py*wk);float da=max(max(fw.x,fw.y*.35),.003);
     // old asphalt is bleached and stony, a new layer is black and even; every pass of the paver differs a little
     float ps=(la+9.15)/3.05+(n2.b-.5)*.02,tone=.93+.14*h12(vec2(floor(ps),floor(age*977.))),l=la-vR.z;
     float tw=exp(-pow((abs(al-3.1)-.78)/.34,2.)),rl=exp(-pow((abs(l)-.80)/.38,2.)),rub=clamp((rl*.75+.35*exp(-l*l*.3))*(.16+.62*vX.y)*(.55+.75*n1.g)+W.a*(.12+.75*vX.y)*(.4+.6*A.a),0.,1.);
     float cr=0.,sl=0.,st=0.,mp=0.,md=0.;
-    float base=mix(.058,.142,age)*tone*mix(.84,1.16,n1.g)*(.93+.15*n2.b);a=vec3(1.,.985,.95)*base*mix(.74+.52*A.b,.34+1.32*A.b,.25+.7*age);
+    float base=mix(.046,.098,age)*tone*mix(.84,1.16,n1.g)*(.93+.15*n2.b);a=vec3(1.,.985,.95)*base*mix(.78+.44*A.b,.52+.96*A.b,.25+.7*age);
     r=mix(.80,.90,age)-.10*A.a*tw;nn=(A.rg*2.-1.)*mix(.7,1.,age);a*=1.-.17*tw*(.4+.6*age)+.05*exp(-al*al*.7);
     // seams between the passes
     float sm=bar((fract(ps+.5)-.5)*3.05,.010,da)*(.35+.65*smoothstep(.35,.6,n2.g));a*=1.-.55*sm;
@@ -78,23 +78,23 @@ const ROAD_MAIN=/*glsl*/`{
     // give way: broken line across the mouth of a side street
     if(vX.w<-1.9&&al>6.){mk=max(mk,bar(al-6.55,.15,fw.x)*bar((fract(sd)-.5),.27,min(fw.y,1.)));}
 #endif
-    mk=clamp(mk*(1.-line),0.,1.);vec3 pc=mix(vec3(.60,.595,.56),vec3(.44,.075,.060),red)*(.80+.26*n2.b)*(.86+.22*A.b);float pn=mk*pw;a=mix(a,pc*(1.-.45*rub)*(1.-.35*st),pn*.95);r=mix(r,.62,pn);nn*=1.-.55*pn;nn.x+=close*.22*bar(abs(ex)-.075,.005,max(fw.x,.004))*sign(ex)*pw;
+    mk=clamp(mk*(1.-line),0.,1.);vec3 pc=mix(vec3(.60,.595,.56),vec3(.37,.052,.042),red)*(.80+.26*n2.b)*(.86+.22*A.b);float pn=mk*pw;a=mix(a,pc*(1.-.45*rub)*(1.-.35*st),pn*.95);r=mix(r,.62,pn);nn*=1.-.55*pn;nn.x+=close*.22*bar(abs(ex)-.075,.005,max(fw.x,.004))*sign(ex)*pw;
     if(line>0.){float ck=step(.5,fract((floor(la/.5)+floor(s0/.5))*.5)),lw=line*(.5+.5*pw);a=mix(a,mix(vec3(.028),vec3(.62),ck)*(1.-.4*rub),lw);pn=max(pn,lw*ck);r=mix(r,.6,lw);}
     gBead=pn*(1.-red*.6);
     // road studs in the gaps of the centre line and outside the edge line
-    if(dist<60.){float s18=(fract(sd/18.+.5)-.5)*18.,sx=min(al,abs(ex-.22)),sq=bar(sx,.055,fw.x)*bar(s18,.055,fw.y)*step(4.,abs(vX.x));a=mix(a,vec3(.42,.41,.38),sq);nn+=sq*close*vec2(0.,clamp(s18*14.,-.8,.8));r=mix(r,.35,sq);}
+    if(dist<60.){float s18=(fract(sd/18.+.5)-.5)*18.,sx=min(al,abs(ex-.22)),sq=bar(sx,.045,fw.x)*bar(s18,.045,fw.y)*step(4.,abs(vX.x));a=mix(a,mix(vec3(.30,.29,.27),vec3(.10),bar(s18,.022,fw.y)),sq);nn+=sq*close*vec2(0.,clamp(s18*14.,-.8,.8));r=mix(r,.35,sq);}
     // dust and grit gather where no wheel runs, and side streets carry red soil out
 #ifdef CITY
-    float dst=smoothstep(4.9,6.25,al)*(.18+.62*n2.g)*.75*(1.-.4*tw),sw=clamp(soil*1.35*smoothstep(.30,.72,n2.g*.55+n1.b*.30+n3.g*.18+.22*soil+.05*(al-3.)),0.,1.)*(1.-.45*rl);vec3 dc=vec3(.215,.165,.120);
+    float dst=smoothstep(4.9,6.25,al)*(.18+.62*n2.g)*.75*(1.-.4*tw),stk=texture2D(uNoise,p*vec2(.43,.021)+.17).g,sw=clamp(soil*1.5*smoothstep(.46,.92,n2.g*.30+stk*.34+n3.g*.14+.30*soil+.105*(al-3.4)),0.,1.)*(1.-.55*max(rl,tw));vec3 dc=vec3(.215,.165,.120);
 #else
     float dst=smoothstep(4.5,6.3,al)*(.25+.95*n2.g),sw=smoothstep(5.2,6.4,al+(n2.b-.5)*1.4)*.75;vec3 dc=vec3(.20,.125,.080);
 #endif
-    float hole=1.-A.a*.75;dst*=.45+.9*hole*near+.3*(1.-near);a=mix(a,dc*(.75+.5*A.b),clamp(dst*.62,0.,.8));a=mix(a,vec3(.235,.088,.040)*(.62+.5*n3.g+.3*A.b),clamp(sw*(.35+.85*hole),0.,.88));r=mix(r,.95,clamp(dst*.6+sw,0.,1.));nn*=1.-.45*sw;gBead*=1.-sw;
+    float hole=1.-A.a*.75;dst*=.45+.9*hole*near+.3*(1.-near);a=mix(a,dc*(.75+.5*A.b),clamp(dst*.62,0.,.8));a=mix(a,vec3(.205,.092,.050)*(.62+.5*n3.g+.3*A.b),clamp(sw*(.30+.75*hole),0.,.80));r=mix(r,.95,clamp(dst*.6+sw,0.,1.));nn*=1.-.45*sw;gBead*=1.-sw;
 #ifdef DETAIL
     float gd=clamp(dst*.55+sw*.65,0.,1.);if(gd>.05&&dist<55.){vec4 G=RD(p*.5+.37,3.);float th=mix(1.02,.34,gd),gm=smoothstep(th,th+.05,G.a)*near;a*=1.-.35*smoothstep(th-.2,th,G.a)*near*(1.-gm);a=mix(a,mix(vec3(.20,.125,.085),vec3(.36,.33,.29),G.b)*(.4+.9*G.b),gm);nn=mix(nn,(G.rg*2.-1.)*1.2,gm);r=mix(r,.9,gm);gBead*=1.-gm;}
 #endif
     // ---- rain: water stands in the wheel tracks, along the low kerb and in hollows; stones stick out at the rim of a puddle
-    if(uWet>0.){float lo=smoothstep(4.5,6.2,al)*(.07+.20*clamp(sg*vX.z*45.+.2,0.,1.)),wl=n1.b*.55+n2.g*.45+.09*max(tw,rl)+lo-.05*mp-.10*pn*close,dip=smoothstep(.43,.60,wl),fill=smoothstep(-.10,.24,dip*1.05-(A.a-.15)*.75*mix(.6,1.,close));fill*=1.-.30*rl*(1.-dip)*step(.2,vX.y);
+    if(uWet>0.){float lo=smoothstep(4.5,6.2,al)*(.07+.20*clamp(sg*vX.z*45.+.2,0.,1.)),wl=n1.b*.36+n2.g*.40+.17*max(tw,.6*rl)+lo-.05*mp-.10*pn*close,dip=smoothstep(.44,.60,wl),fill=smoothstep(-.10,.24,dip*1.05-(A.a-.15)*mix(.03,.40,smoothstep(8.,2.5,dist)));fill*=1.-.30*rl*(1.-dip)*step(.2,vX.y);
       gWet=uWet*mix(.50,1.,fill)*(1.-.5*sw);a*=mix(1.,mix(.52,.40,fill),uWet);r=mix(r,mix(.33,.045,fill),uWet*(1.-.4*sw));nn*=1.-uWet*mix(.45,.985,fill);
 #ifdef DETAIL
       if(dist<48.){float k=smoothstep(48.,9.,dist)*uWet*fill;for(int i=0;i<2;i++){vec2 rp=vWP.xz*(i>0?5.3:3.1)+float(i)*7.7,ri=floor(rp);float t0=fract(uTime*(i>0?1.7:1.25)+h12(ri));vec2 rf=fract(rp)-vec2(h12(ri+3.),h12(ri+9.))*.6-.2;float rd=length(rf),rg=sin((rd-t0*.5)*44.)*smoothstep(.10,.0,abs(rd-t0*.5))*(1.-t0);nn+=rf/max(rd,.01)*rg*.30*k;}}
@@ -112,13 +112,13 @@ const ROAD_MAIN=/*glsl*/`{
       float gs=fract(ks/30.+.27),gy=(gs-.5)*30.;if(abs(gy)<.5&&abs(vX.x)>4.){float gb=inn(abs(gy)-.40,fw.y)*inn(abs(kz+.155)-.135,fw.x),sl2=bar((fract(gy*12.5)-.5)/12.5,.021,min(fw.y,.08))*inn(abs(kz+.155)-.112,fw.x)*step(abs(gy),.37);sc=mix(sc,mix(vec3(.085,.070,.060),vec3(.006),sl2),gb);sr=mix(sr,.5,gb);sn*=1.-gb;}
 #endif
     }else if(kz<.176){
-      float bl=ks-.5,id=mod(floor(bl),2.),f=abs(fract(bl)-.5),jt=1.-smoothstep(.006+fw.y*.5,.0,.5-f)*near;float chip=smoothstep(.56,.74,n3.g*.55+C.a*.25+.30*texture2D(uNoise,vec2(q*2.3,ks*1.1)).b+.16*smoothstep(.44,.5,f)+.10*smoothstep(.02,.05,abs(hgt-.10)*step(kz,.05)));
-      vec3 pt=mix(vec3(.026,.026,.027),vec3(.63,.62,.585),id)*(.80+.30*C.b);pt=mix(pt,vec3(.19,.165,.14),(1.-id)*.18);float foot=smoothstep(.075,.0,hgt+.02*n3.b)*step(kz,.05);sc=mix(pt,sc*.95,chip*.85);sc=mix(sc,vec3(.17,.105,.070),clamp(foot*.75+.18*n2.g,0.,.8));sc*=1.-.72*smoothstep(.40,.5,f)*0.;sc*=mix(.35,1.,jt);sr=mix(.60,.9,chip);sn*=.4+.6*chip;so=.80+.20*smoothstep(0.,.09,hgt);
+      float bl=ks-.5,id=mod(floor(bl),2.),f=abs(fract(bl)-.5),jt=1.-smoothstep(.006+fw.y*.5,.0,.5-f)*near;float chip=smoothstep(.66,.82,n3.g*.55+C.a*.25+.30*texture2D(uNoise,vec2(q*2.3,ks*1.1)).b+.16*smoothstep(.44,.5,f)+.10*smoothstep(.02,.05,abs(hgt-.10)*step(kz,.05)));
+      vec3 pt=mix(vec3(.026,.026,.027),vec3(.63,.62,.585),id)*(.80+.30*C.b);pt=mix(pt,vec3(.19,.165,.14),(1.-id)*.18);float foot=smoothstep(.075,.0,hgt+.02*n3.b)*step(kz,.05);sc=mix(pt,sc*.95,chip*.85);sc=mix(sc,vec3(.17,.105,.070),clamp(foot*.75+.18*n2.g,0.,.8));sc*=mix(.35,1.,jt);sr=mix(.60,.9,chip);sn*=.4+.6*chip;so=.80+.20*smoothstep(0.,.09,hgt);
     }else{
       vec4 P=RD(p*.5,4.);float zone=step(.5,fract(sd/57.+.31*sg+n1.r*.1)),cs=inn(kz-.38,fw.x)*step(style,.5);vec3 clay=vec3(.300,.150,.100),gry=vec3(.300,.285,.255);float tc=mix(zone,1.-zone,cs);sc=mix(clay,gry,tc)*(.28+1.25*P.b)*(.82+.34*n2.b);sn=(P.rg*2.-1.)*.9*vec2(sg,1.);sr=.86;
       sc=mix(sc,vec3(.205,.125,.085)*(.5+P.b),clamp(smoothstep(.50,.80,n2.g*.6+n1.b*.4)*.55+soil*.5+.20*smoothstep(.45,.15,P.a),0.,.85));
       if(style>.5&&style<1.5){ // planted strip behind the kerb
-        float g=inn(kz-1.02,fw.x),ed=inn(kz-1.10,fw.x)-g;vec4 g0=texture(uGA,vec3(p*.42,0.));vec3 gc=vec3(.085,.165,.030)*(.45+2.1*g0.g)*(.75+.5*n2.b);gc=mix(gc,vec3(.20,.092,.048)*(.6+g0.g*1.6),smoothstep(.60,.72,n3.g*.6+n2.g*.4));sc=mix(sc,vec3(.34,.325,.30)*(.5+.8*C.b),ed);sc=mix(sc,gc,g);sn=mix(sn,vec2(0.),g);sr=mix(sr,.95,g);so=mix(1.,.82,g*smoothstep(1.02,.8,kz));}
+        float g=inn(kz-1.02,fw.x),ed=inn(kz-1.10,fw.x)-g;vec4 g0=texture(uGA,vec3(p*.42,0.));vec3 gc=vec3(.088,.128,.036)*(.40+2.2*g0.g)*(.75+.5*n2.b);gc=mix(gc,vec3(.20,.092,.048)*(.6+g0.g*1.6),smoothstep(.60,.72,n3.g*.6+n2.g*.4));sc=mix(sc,vec3(.34,.325,.30)*(.5+.8*C.b),ed);sc=mix(sc,gc,g);sn=mix(sn,vec2(0.),g);sr=mix(sr,.95,g);so=mix(1.,.82,g*smoothstep(1.02,.8,kz));}
       if(style>1.5){float dz=al-8.46,ch=inn(abs(dz)-.30,fw.x);if(style>2.5){ // open channel, stone lined
           float in2=inn(abs(dz)-.235,fw.x);vec4 S=RD(vec2(al-hgt*sign(dz),sd)*.5+.2,1.);vec3 dk=vec3(.235,.215,.19)*(.25+1.2*S.b);dk=mix(dk,vec3(.075,.060,.045),smoothstep(-.10,-.30,hgt)*.8);sc=mix(sc,vec3(.34,.325,.30)*(.45+.85*C.b),ch);sc=mix(sc,dk,in2);sn=mix(sn,(S.rg*2.-1.)*vec2(sg,1.),in2);so=mix(1.,mix(1.,.22,smoothstep(.02,-.26,hgt)),in2);if(uWet>0.&&hgt<-.24){sr=.08;gWet=0.;sc*=.5;}}
         else{ // concrete slabs, 60 cm long, not all quite level, two lifting holes each
@@ -165,11 +165,13 @@ export class Road{
         reflectedLight.indirectDiffuse*=tAO;
 #if NUM_SPOT_LIGHTS>0
         // glass beads in the paint send the headlights straight back to the driver
-        if(gBead>.01){vec3 L=spotLights[0].position-geometryPosition;float d=length(L);L/=d;float ca=smoothstep(spotLights[0].coneCos,spotLights[0].penumbraCos,dot(L,spotLights[0].direction));reflectedLight.directDiffuse+=spotLights[0].color*diffuseColor.rgb*gBead*ca*pow(clamp(dot(L,geometryViewDir),0.,1.),24.)*(.011/(1.+d*.10))*(1.-.55*uWet)*(.6+.8*h12(floor(vWP.xz*90.)))*smoothstep(1.5,7.,d);}
+        {vec3 L=spotLights[0].position-geometryPosition;float d=length(L);L/=d;float ca=smoothstep(spotLights[0].coneCos,spotLights[0].penumbraCos,dot(L,spotLights[0].direction));reflectedLight.directDiffuse*=1.-.72*ca*smoothstep(13.,3.5,d)*uNight;if(gBead>.01)reflectedLight.directDiffuse+=spotLights[0].color*diffuseColor.rgb*gBead*ca*pow(clamp(dot(L,geometryViewDir),0.,1.),24.)*(.011/(1.+d*.10))*(1.-.55*uWet)*(.6+.8*h12(floor(vWP.xz*90.)))*smoothstep(1.5,7.,d);}
 #endif
 #ifdef CITY
-        if(uNight>0.){float k=floor((vR.y-9.)/30.+.5);vec3 lp=vec3(0.);for(int i=-1;i<=1;i++){float j=k+float(i),sgn=mod(j,2.)<.5?-1.:1.;vec2 d=vec2(vR.x-sgn*7.4,vR.y-9.-j*30.);lp+=vec3(1.,.60,.25)*pow(1.+dot(d,d)/95.,-2.);}reflectedLight.directDiffuse+=lp*diffuseColor.rgb*(uStars>0.?11.:5.)*uNight;reflectedLight.directSpecular+=lp*(.006+gWet*.10)*uNight;}
+        if(uNight>0.){float k=floor((vR.y-9.)/30.+.5);vec3 lp=vec3(0.);for(int i=-1;i<=1;i++){float j=k+float(i),sgn=mod(j,2.)<.5?-1.:1.;vec2 d=vec2(vR.x-sgn*7.4,vR.y-9.-j*30.);lp+=vec3(1.,.60,.25)*pow(1.+dot(d,d)/95.,-2.);}reflectedLight.directDiffuse+=lp*diffuseColor.rgb*(uStars>0.?8.:4.)*uNight;reflectedLight.directSpecular+=lp*(.006+gWet*.10)*uNight;}
 #endif
+        // the eye adapts to the brightest patch: headlights and lamps never burn the road out to white
+        if(uNight>0.){float l=dot(reflectedLight.directDiffuse,vec3(.3,.6,.1));reflectedLight.directDiffuse/=1.+uNight*2.2*max(0.,l-.26);l=dot(reflectedLight.directSpecular,vec3(.3,.6,.1));reflectedLight.directSpecular/=1.+uNight*(1.-gWet)*7.*max(0.,l-.05);}
         `)};
     mat.customProgramCacheKey=()=>'road'+Q.det+place.id;
     const E=t.edge,h=t.half,CH=40;this.kerbMat=this.wallMaterial();this.railMat=fx(new THREE.MeshStandardMaterial({metalness:.85,roughness:.5,color:0x9a9c9c,side:THREE.DoubleSide}),{key:'rail',vp:'varying vec2 vU;',v:[['begin_vertex','vU=uv;']],fp:'varying vec2 vU;',f:[['map_fragment',`vec3 rn=texture2D(uNoise,vWP.xz*.21+vWP.y*.4).rgb;float ru=smoothstep(.58,.78,rn.b*.6+rn.g*.45),am=0.;diffuseColor.rgb=mix(diffuseColor.rgb*(.72+.5*rn.g),vec3(.20,.10,.055),ru*.75);
@@ -185,7 +187,7 @@ export class Road{
       const side=sd=>{const C=[],k=K[sd][i],S=style[sd][i],w=lerpA(soil[sd],i,f),up=u,out=(a,c=0)=>{const n=[a*-tz*sd+c*tx,Math.sqrt(Math.max(0,1-a*a-c*c)),a*tx*sd+c*tz];return n};
         if(city){const e=edge[sd][i];let sn=0,cs=1,off=0,kh=.03+.085*sstep(2.1,3.1,Math.abs(Z)),ks=s,q=1;if(e){sn=e==3?1:e==1?f:1-f;cs=Math.sqrt(Math.max(0,1-sn*sn));off=R0*(1-cs);if(e==3)kh=0;else ks=e==1?i*t.ds+2.7*Math.asin(sn):(i+1)*t.ds-2.7*Math.asin(sn);sn*=e==2?-1:1;if(e==3){sn=0;cs=1}q=1/Math.max(cs,.3)}
           const K0=6.52+off,L=c=>Math.min(K0+c*q,9.36),fc=out(-cs,sn),ch=out(-cs*.7,sn*.7),wh=l=>e==3?0:lerp(kh-.008,.05,sstep(6.7,8.1,l)),kk=c=>c,add=(c,d,n)=>C.push([L(c),d,n,c,ks]);
-          add(-.30,0,up);add(-.03,e==3?0:-.012,up);add(0,e==3?0:-.004,up);add(0,e==3?0:-.004,e==3?up:fc);add(.018,kh*.82,e==3?up:fc);add(.042,kh,e==3?up:ch);add(.17,kh,up);add(.178,wh(6.7),up);
+          add(-.30,0,up);add(-.03,e==3?0:-.012,up);add(0,e==3?0:-.004,up);add(0,e==3?0:-.004,e==3?up:fc);add(.012,kh-.016,e==3?up:fc);add(.030,kh,e==3?up:ch);add(.034,kh,up);add(.17,kh,up);add(.178,wh(6.7),up);
           for(const[l,m]of[[7.1,0],[7.60,0],[8.16,0],[8.2,0],[8.235,1],[8.70,1],[8.735,0],[9.4,0]]){const lat=Math.max(l,Math.min(9.38,L(.18)+(l-6.9)*.004));const d=wh(lat)+(S==1&&l==7.1?.045:0);C.push([lat,m&&S==3?-.28:l>9?Math.min(d,.02):d,m&&S==3?out(l<8.4?.6:-.6):up,(lat-K0)/q,ks])}C.push([12,-2.1,out(.5),5.5,ks])}
         else{const D=S==1,B=S==3;for(const[l,d,n]of[[6.35,0],[7.2,-.015],[7.94,-.02],[7.97,-.03],[8.15,D?-.20:-.03,.75],[8.30,D?-.27:-.03,.2],[8.55,D?-.27:-.03,-.2],[8.72,D?-.16:-.03,-.75],[8.87,-.02],[9.4,-.06],[12,-2.1,.5]]){const m=B&&l>9?9.35:l;C.push([m,B?(l>9.5?-.9:0):d,B||!n||(!D&&l<9)?up:out(n),l-6.52,s])}}
         return C.map(c=>[c[0]*sd,c[1],c[2],c[3],c[4],S,w*(.10+.90*sstep(1.,6.5,c[0]))])};
