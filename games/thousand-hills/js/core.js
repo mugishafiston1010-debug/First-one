@@ -90,6 +90,6 @@ vec4 ssr(vec3 wp,vec3 r,float len,float jit){
   const int N=26;float t=0.,pt=0.;for(int i=0;i<N;i++){pt=t;float q=(float(i)+jit)/float(N);t=mx*q*q*.55+mx*q*.45;vec3 p=mix(p0,p1,t);vec2 uv=p.xy*.5+.5;float z=textureLod(uPrevD,uv,0.).r;float pz=p.z*.5+.5;
     if(z<pz&&z<1.){float lin=1./(1.-z)-1./(1.-pz);float th=.14/(1.-pz);if(abs(lin)<th*1.2+2.*abs(1./(1.-pz)-1./(1.-(mix(p0.z,p1.z,pt)*.5+.5)))){
       for(int k=0;k<5;k++){float m=(pt+t)*.5;vec3 h=mix(p0,p1,m);float hz=textureLod(uPrevD,h.xy*.5+.5,0.).r;if(hz<h.z*.5+.5)t=m;else pt=m;}
-      vec2 h=mix(p0,p1,t).xy;vec2 e=smoothstep(vec2(1.),vec2(.82),abs(h));return vec4(min(textureLod(uPrev,h*.5+.5,0.).rgb,vec3(14.)),e.x*e.y);}}}
+      vec2 h=mix(p0,p1,t).xy;vec2 e=smoothstep(vec2(1.),vec2(.82),abs(h));return vec4(min(textureLod(uPrev,h*.5+.5,0.).rgb,vec3(4.)),e.x*e.y);}}}
   return vec4(0.);}
 `;
