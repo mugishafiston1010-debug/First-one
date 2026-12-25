@@ -78,6 +78,6 @@ export class Street{
 // lamp positions: half distance, reach and height, front then rear
 const BODY_L={sedan:[.62,2.15,.70,.64,2.18,.86],hatch:[.56,1.86,.76,.64,1.88,.96],suv:[.66,2.15,.88,.76,2.18,1.06],pickup:[.68,2.45,.94,.80,2.48,.90],bus:[.72,3.48,.80,.84,3.48,.95],truck:[.74,3.58,.74,.92,3.62,.72],moto:[0,.70,.90,0,.90,.75]};
 /** Bundle the look of one person into the values the shader reads. */
-export function person(P,o){const r=o.r??Math.random,sk=[[.045,.021,.012],[.062,.030,.017],[.082,.040,.022],[.110,.054,.030],[.145,.074,.042],[.030,.015,.0095]][r()*6|0],z=(a,w=0)=>[a[0],a[1],a[2],w],shoe=o.shoe??[[.02,.018,.017],[.05,.03,.018],[.012,.012,.014],[.55,.55,.53]][r()*4|0],num=o.num??0,sd=r();
+export function person(P,o){const r=o.r??Math.random,sk=/* measured range of deep brown skin; darker than this a face in the shade has no features */[[.082,.038,.022],[.100,.048,.028],[.124,.061,.035],[.152,.077,.044],[.186,.098,.057],[.066,.031,.019]][r()*6|0],z=(a,w=0)=>[a[0],a[1],a[2],w],shoe=o.shoe??[[.02,.018,.017],[.05,.03,.018],[.012,.012,.014],[.55,.55,.53]][r()*4|0],num=o.num??0,sd=r();
   const p={parts:o.parts,row:P.row(o.sk,o.clip),row2:P.row(o.sk,o.clip2??o.clip),sp:P.speed(o.clip)*(.85+r()*.3),sp2:P.speed(o.clip2??o.clip)*(.85+r()*.3),ph:r(),k:o.k??(.95+r()*.09),w:0,calm:0,lamp:[0,0,0,0],sk:o.sk};
   p.leg=p.k*HEIGHT[o.sk]/1.815;p.look=new Float32Array([...z(o.A??[.5,.5,.5],o.pa),...z(o.B??[.05,.06,.1],o.pb),...z(o.C??[.3,.3,.3],o.pc),...sk,num,0,0,0,0,...shoe,sd,...(o.V??[.5,.02,.015]),0]);return p}

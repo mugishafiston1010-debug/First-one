@@ -95,7 +95,7 @@ const MAP=/*glsl*/`
   vec3 det=vec3(.5);if(K>=1&&K<=6&&(vS.z+vS.w)>.0005&&K!=3&&K!=5){det=texture2D(uCloth,vS.zw).rgb;pN=vec3((det.gb*2.-1.)*1.05,1.);}
   // soft folds that follow the body: across the waist, down from the shoulders and hips
   if(K==1||K==2){float nr=smoothstep(26.,7.,dst);vec2 w=vec2(bp.x*5.+vR.y*1.7,vR.y*7.-abs(vR.x)*6.);vec3 fn=texture2D(uNoise,w*.19+seed).rgb;pN.xy+=(fn.rg-.5)*.85*nr*(pN.x==0.?1.:.35);ao*=.86+.28*fn.r;}
-  if(K==0||K==8){col=cD.rgb;if(K==8){vec3 t=texture2D(uFace,vS.zw).rgb;col*=pow(t,vec3(2.2))*2.;}else col*=pow(max(vS.y*2.,.12),1.05);ao=1.;pRg=.56;pSh=.35;}
+  if(K==0||K==8){col=cD.rgb;if(K==8){vec3 t=texture2D(uFace,vS.zw).rgb;col*=pow(t,vec3(2.2))*2.;}else col*=pow(max(vS.y*2.,.12),1.05);ao=1.;pRg=.47;pSh=.35;}
   else if(K==1){float id=cA.w;col=id<.5?cA.rgb:kit(cA.rgb,cC.rgb,id,bp,px);col*=.35+1.3*det.r;pFz=1.;}
   else if(K==2){float id=cB.w;col=id<.5?cB.rgb:kit(cB.rgb,cC.rgb,id,vec2(vS.z>.0?bp.x:bp.x,vR.y),px);col*=.30+1.4*det.r;pFz=.8;}
   else if(K==3){float so=step(vR.y,.022);col=mix(cE.rgb,vec3(cE.a>.8?.55:.02),so);pRg=.45;ao=1.;}
@@ -142,7 +142,8 @@ export async function loadPeople(uni,Q){
   const vary='vR=position;vS=aS;if(aS.x>10.5&&aS.x<11.5){float w=aS.z;transformed.z+=sin(w*7.-uTime*9.+rec(10).w*20.)*.055*w;transformed.y-=.05*w*w;}cA=rec(5);cB=rec(6);cC=rec(7);cD=rec(8);cE=rec(10);cF=rec(11);{vec4 l=rec(9);vLamp=l;}';
   const mat=fx(new THREE.MeshStandardMaterial({roughness:.85,envMapIntensity:.95}),{key:'people',u,v:[['batching_pars_vertex','uniform float uTime;\n'+VP],['batching_vertex',BATCH,'replace'],['begin_vertex',vary]],fp:FP,f:[['map_fragment',MAP],['roughnessmap_fragment','roughnessFactor=mix(pRg,pRg*.55,uWet);'],['metalnessmap_fragment','metalnessFactor=pMt;'],
     ['normal_fragment_maps','if(!(dot(normal,normal)>.2))normal=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));if(pN.x!=0.||pN.y!=0.){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 t=normalize(cross(vec3(0.,1.,0.)*mat3(1.),normal)+vec3(1e-4,0.,0.)),b=cross(normal,t);normal=normalize(normal+t*pN.x*.62+b*pN.y*.62);}'],
-    ['lights_fragment_end',`{vec3 wn=normal*mat3(viewMatrix),lp=lampOn(wn);reflectedLight.directDiffuse+=lp*material.diffuseColor;
+    ['lights_fragment_end',`{float e=dot(reflectedLight.directDiffuse,vec3(.33))/max(dot(material.diffuseColor,vec3(.33)),.004),k=1./(1.+e*2.2*uNight);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k*k;} // a headlight beam dims as an eye would dim it: the light is held back, so paint and cloth keep their contrast
+{vec3 wn=normal*mat3(viewMatrix),lp=lampOn(wn);reflectedLight.directDiffuse+=lp*material.diffuseColor;
       // skin lets a little light through, cloth has a soft bright edge
       vec3 L=directLight.direction;float wr=saturate((dot(normal,L)+.45)/1.45)-saturate(dot(normal,L));reflectedLight.directDiffuse+=directLight.color*material.diffuseColor*vec3(1.,.42,.25)*wr*pSh*.30;reflectedLight.indirectDiffuse+=material.diffuseColor*fogCol(vec3(uSunDir.x,.2,uSunDir.z))*pFz*.10*pow(1.-saturate(dot(normal,geometryViewDir)),3.);}`],
     ['opaque_fragment','{vec3 r=max(outgoingLight-totalEmissiveRadiance,0.);float l=max(r.r,max(r.g,r.b));if(uNight>0.&&l>.43)r*=mix(1.,(.43+.36*(1.-exp((.43-l)*.6)))/l,uNight);outgoingLight=r+totalEmissiveRadiance;}\n#include <opaque_fragment>','replace'],['emissivemap_fragment','if(pRt>0.&&uNight>0.)totalEmissiveRadiance+=mix(diffuseColor.rgb,vec3(.8,.85,.9),step(.9,pRt))*pRt*retro();'],['dithering_fragment','if(cF.w>.5)gl_FragColor.a=0.;']]});

@@ -94,10 +94,10 @@ const ROAD_MAIN=/*glsl*/`{
     float gd=clamp(dst*.55+sw*.65,0.,1.);if(gd>.05&&dist<55.){vec4 G=RD(p*.5+.37,3.);float th=mix(1.02,.34,gd),gm=smoothstep(th,th+.05,G.a)*near;a*=1.-.35*smoothstep(th-.2,th,G.a)*near*(1.-gm);a=mix(a,mix(vec3(.20,.125,.085),vec3(.36,.33,.29),G.b)*(.4+.9*G.b),gm);nn=mix(nn,(G.rg*2.-1.)*1.2,gm);r=mix(r,.9,gm);gBead*=1.-gm;}
 #endif
     // ---- rain: water stands in the wheel tracks, along the low kerb and in hollows; stones stick out at the rim of a puddle
-    if(uWet>0.){float lo=smoothstep(4.5,6.2,al)*(.07+.20*clamp(sg*vX.z*45.+.2,0.,1.)),wl=n1.b*.36+n2.g*.40+.17*max(tw,.6*rl)+lo-.05*mp-.10*pn*close,dip=smoothstep(.44,.60,wl),fill=smoothstep(-.10,.24,dip*1.05-(A.a-.15)*mix(.03,.40,smoothstep(8.,2.5,dist)));fill*=1.-.30*rl*(1.-dip)*step(.2,vX.y);
-      gWet=uWet*mix(.50,1.,fill)*(1.-.5*sw);a*=mix(1.,mix(.52,.40,fill),uWet);r=mix(r,mix(.33,.045,fill),uWet*(1.-.4*sw));nn*=1.-uWet*mix(.45,.985,fill);
+    if(uWet>0.){float lo=smoothstep(4.5,6.2,al)*(.07+.20*clamp(sg*vX.z*45.+.2,0.,1.)),wl=n1.b*.36+n2.g*.40+.17*max(tw,.6*rl)+lo-.05*mp-.10*pn*close,dip=smoothstep(.44,.60,wl),shp=mix(texture(uRd,vec3(p*.71,0.),2.6).a,A.a,.22*smoothstep(5.,1.5,dist)),fill=smoothstep(-.05,.26,dip*1.05-(shp-.15)*mix(.04,.30,smoothstep(14.,4.,dist)));/* the rim follows the broad shape of the surface; single stones only show right beside the camera */fill*=1.-.30*rl*(1.-dip)*step(.2,vX.y);
+      gWet=uWet*mix(.50,1.,fill)*(1.-.5*sw);a*=mix(1.,mix(.52,.40,fill),uWet);r=mix(r,mix(.33,.045,smoothstep(.0,.8,fill)),uWet*(1.-.4*sw));nn*=1.-uWet*mix(.62,.985,smoothstep(.0,.45,fill));
 #ifdef DETAIL
-      if(dist<48.){float k=smoothstep(48.,9.,dist)*uWet*fill;for(int i=0;i<2;i++){vec2 rp=vWP.xz*(i>0?5.3:3.1)+float(i)*7.7,ri=floor(rp);float t0=fract(uTime*(i>0?1.7:1.25)+h12(ri));vec2 rf=fract(rp)-vec2(h12(ri+3.),h12(ri+9.))*.6-.2;float rd=length(rf),rg=sin((rd-t0*.5)*44.)*smoothstep(.10,.0,abs(rd-t0*.5))*(1.-t0);nn+=rf/max(rd,.01)*rg*.30*k;}}
+      if(dist<48.){float k=smoothstep(48.,9.,dist)*uWet*fill*fill*smoothstep(.075,.018,max(fw.x,fw.y*.4));/* rings finer than a few pixels only make the reflection crumble */for(int i=0;i<2;i++){vec2 rp=vWP.xz*(i>0?5.3:3.1)+float(i)*7.7,ri=floor(rp);float t0=fract(uTime*(i>0?1.7:1.25)+h12(ri));vec2 rf=fract(rp)-vec2(h12(ri+3.),h12(ri+9.))*.6-.2;float rd=length(rf),rg=sin((rd-t0*.5)*44.)*smoothstep(.10,.0,abs(rd-t0*.5))*(1.-t0);nn+=rf/max(rd,.01)*rg*.17*k;}}
 #endif
     }
     nn*=smoothstep(130.,18.,dist);gAsph=asph;}
