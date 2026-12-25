@@ -13,4 +13,6 @@ for(const[wet,pace]of[[0,.95],[0,1.02],[1,.95]]){const c=new Car(t);c.reset(5,0)
 {const c=new Car(t);c.reset(40,0);c.yaw+=1.1;c.u=45;let m=0;for(let i=0;i<120;i++){c.step(DT,{throttle:0,brake:0,steer:0});m=Math.max(m,Math.abs(c.lat))}ok(m<t.limit+.3&&isFinite(c.u),'rails hold a 160 km/h impact, max lateral '+m.toFixed(2)+' m, speed after '+c.kmh.toFixed(0))}
 {const c=new Car(t);c.reset(40,0);for(let i=0;i<120;i++)c.step(DT,{throttle:0,brake:1,steer:0});ok(c.u<-2,'reverse works '+c.u.toFixed(1)+' m/s')}
 {const c=new Car(t);c.reset(40,0);for(let i=0;i<200;i++)c.step(DT,{throttle:0,brake:0,steer:0});ok(Math.abs(c.pitch-c.gp)<.02&&Math.abs(c.y-t.pose(c.s,c.lat).y)<.03,'rests on its springs')}
+{// leaning on the walls at full throttle must be slower than a clean lap
+ const lap=f=>{const c=new Car(t);c.reset(5,0);let T=0,prog=0,prev=c.s;while(prog<t.length&&T<400){c.step(DT,f(autopilot(c,t,{pace:1})));c.ev.length=0;T+=DT;prog+=t.delta(c.s,prev);prev=c.s}return T},clean=lap(a=>a),wall=Math.min(...[0,.35].flatMap(k=>[false,true].map(boost=>lap(a=>({...a,throttle:1,brake:0,boost,steer:Math.min(1,a.steer+k)})))));ok(wall>clean*1.03,`walls are no shortcut: clean ${clean.toFixed(1)} s, best along the walls ${wall.toFixed(1)} s`)}
 process.exit(bad?1:0);
