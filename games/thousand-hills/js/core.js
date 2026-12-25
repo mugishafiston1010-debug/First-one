@@ -31,7 +31,7 @@ export async function meshPack(name){const sum=(d,st,T,f=(v)=>v)=>{const o=new T
 export const TIERS={
   low:   {ao:0,vol:0,soft:0,mirror:0,name:'low',   px:1.0,maxH:720, msaa:0,shadow:1024,grass:0,   grassR:0,  t0:0,  t1:70, far:2048,cube:0,  cubeEvery:0,ssr:0,blur:0,gscale:.5, det:0,shafts:0,cars:1},
   medium:{ao:1,vol:12,soft:0,mirror:0,name:'medium',px:1.25,maxH:900,msaa:2,shadow:1536,grass:.55,grassR:44, t0:26, t1:100,far:2048,cube:128, cubeEvery:3,ssr:0,blur:1,gscale:.5, det:1,shafts:1,cars:0},
-  high:  {ao:1,vol:20,soft:1,mirror:.5,name:'high',  px:1.5,maxH:1200,msaa:4,shadow:2048,grass:1,   grassR:62, t0:46, t1:140,far:4096,cube:256,cubeEvery:1,ssr:1,blur:1,gscale:1,  det:1,shafts:1,cars:0},
+  high:  {ao:1,vol:20,soft:1,mirror:.5,name:'high',  px:1.5,maxH:1200,msaa:4,shadow:2048,grass:1,   grassR:62, t0:46, t1:140,far:4096,cube:256,cubeEvery:2,ssr:1,blur:1,gscale:1,  det:1,shafts:1,cars:0},
   ultra: {ao:1,vol:28,soft:1,mirror:.75,name:'ultra', px:2,  maxH:2160,msaa:4,shadow:3072,grass:1.35,grassR:84, t0:70, t1:190,far:4096,cube:384,cubeEvery:1,ssr:1,blur:1,gscale:1,  det:1,shafts:1,cars:0}};
 
 // ---------------------------------------------------------------- lighting shared by every material
