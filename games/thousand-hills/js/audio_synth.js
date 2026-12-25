@@ -115,6 +115,6 @@ JOBS.rival={pri:0,loop:true,*f(sr){const[l]=cyc(sr,5200,()=>{const e=new Engine(
 JOBS.squeal={pri:0,loop:true,*f(sr){const e=new Squeal(sr),n=Math.ceil(3.4*sr/128)*128,L=new Float32Array(n),R=new Float32Array(n);for(let i=0;i<n;i+=128)e.process(L.subarray(i,i+128),R.subarray(i,i+128),128,{front:.55,rear:.75,spin:0,v:30});const k=sr*.3|0;return[sr,seam(L.slice(sr*.2|0),k),seam(R.slice(sr*.2|0),k)]}};
 for(const[k,rpm]of[['moto',5200],['car',2400],['bus',1700],['truck',1500]])JOBS['veh_'+k]={pri:0,loop:true,*f(sr){const[l]=cyc(sr,rpm,()=>{const e=new Traffic(sr);return O=>e.process(...O,128,{rpm,load:.7,kind:['','moto','car','bus','truck'].indexOf(k),gain:1,dist:1,pan:0})},1.2,2);return[sr,l]}};
 const seedOf=s=>{let h=17;for(const c of s)h=h*31+c.charCodeAt(0)|0;return Math.abs(h)%99991+1};
-/** Runs one job to its end. Every job has its own fixed noise, so the result never changes. */
-export const build=function*(name,sr){return yield*JOBS[name].f(sr,new Noise(seedOf(name)))};
+/** Runs one job to its end. Every job has its own fixed noise, so the result never changes. `name@rate` asks for one certain rate. */
+export const build=function*(name,sr){const[k,q]=name.split('@');return yield*JOBS[k].f(+q||sr,new Noise(seedOf(k)))};
 export const order=loops=>Object.keys(JOBS).filter(k=>loops||!JOBS[k].loop).sort((a,b)=>JOBS[a].pri-JOBS[b].pri);
