@@ -44,24 +44,25 @@ static float cdens(V p,float h,int fine){float x=p.x,z=p.z;float f=(h-cb)/(ct-cb
 float w=pf(x/64000+.31f,.37f,z/64000+.77f,4,55,3);float c=cl(cover+w*.62f,0,1);
 float top=.35f+.65f*cl(pf(x/52000+.1f,.6f,z/52000+.4f,4,77,2)+.5f,0,1);float prof=ss(0,.07f,f)*ss(top,top*.35f,f);
 float n=tn(x/9200,h/9200,z/9200,0);float b=cl((n*prof-(1-c))/fmaxf(c,.02f),0,1);if(b<=0)return 0;
-if(fine){float d=tn(x/1700+n*.2f,h/1700,z/1700,1);float e=L(d,1-d,cl(f*4,0,1)*.0f);b=cl((b-(1-e)*.42f*(1-b*.75f))/(1-(1-e)*.42f*.6f),0,1);float d2=tn(x/430,h/430,z/430,1);b=cl((b-(1-d2)*.16f*(1-b))/(1-.1f),0,1);}
+if(fine){float d=tn(x/1700+n*.2f,h/1700,z/1700,1);float e=L(d,1-d,cl(f*4,0,1)*.0f);b=cl((b-(1-e)*.60f*(1-b*.70f))/(1-(1-e)*.60f*.6f),0,1);float d2=tn(x/430,h/430,z/430,1);b=cl((b-(1-d2)*.30f*(1-b))/(1-.15f),0,1);}
 return b*dens*(.35f+.9f*f);}
 static inline float hg(float m,float g){return (1-g*g)/(12.566f*powf(1+g*g-2*g*m,1.5f));}
 static V render(V d,unsigned*seed,V sunC,V amb){V tr;V sky=atmo(d,&tr);V o=v(0,RE+20,0);float a,t0,t1;V col=sky;
-if(cirrus>0&&d.y>.01f){float q;hit(o,d,RE+9500,&q,&t1);V p=add(o,mul(d,t1));float x=p.x/42000,z=p.z/42000;float n=pf(x*1.2f+.2f*pf(z,x,0.f,4,8,3),.2f,z*.38f,4,91,6);float m=pf(x*.35f,.7f,z*.35f,4,92,3);float k=ss(-.02f,.5f,n+m*.55f+cirrus-.5f)*ss(.01f,.16f,d.y);float mu=dot(d,sun);V cc=mul(sunC,(.32f+1.3f*hg(mu,.7f))*.55f);cc=add(cc,mul(amb,.6f));float T=.75f*k;col=add(mul(col,1-T),mul(cc,T));}
+if(cirrus>0&&d.y>.01f){float q;hit(o,d,RE+9500,&q,&t1);V p=add(o,mul(d,t1));float x=p.x/42000,z=p.z/42000;// high ice clouds: long fibres combed by one wind, broken into patches
+float u=x*.83f+z*.56f,w=z*.83f-x*.56f;w+=.05f*pf(u*.6f,.3f,w*.6f,4,8,2);float n=pf(u*.42f,.2f,w*1.9f,4,91,6)*.8f+pf(u*1.1f,.6f,w*6.5f,4,95,4)*.35f;float m=pf(x*.35f,.7f,z*.35f,4,92,3);float k=ss(.02f,.62f,n+m*.95f+cirrus-.5f)*ss(.02f,.22f,d.y);float mu=dot(d,sun);V cc=mul(sunC,(.32f+1.3f*hg(mu,.7f))*.55f);cc=add(cc,mul(amb,.6f));float T=.75f*k;col=add(mul(col,1-T),mul(cc,T));}
 if(d.y>.004f){hit(o,d,RE+cb,&a,&t0);hit(o,d,RE+ct,&a,&t1);if(t0<90000){float far=fminf(t1,130000);int n=(int)(110+130*(1-d.y));float s=(far-t0)/n;if(s>420){s=420;n=(int)((far-t0)/s);if(n>420)n=420;}
 *seed=*seed*1664525u+1013904223u;float t=t0+s*((*seed>>8)&65535)/65535.f;float mu=dot(d,sun),T=1;V L_=v(0,0,0);float ph=.72f*hg(mu,.62f)+.28f*hg(mu,-.22f),ph2=.6f*hg(mu,.35f)+.4f*hg(mu,-.1f);float tf=0,tw=0;
 for(int i=0;i<n&&T>.012f;i++,t+=s){V p=add(o,mul(d,t));float h=sqrtf(dot(p,p))-RE;float de=cdens(p,h,1);if(de<=1e-6f)continue;
 float ls=0,st=45;V q=p;for(int k=0;k<7;k++){q=add(q,mul(sun,st));float hh=sqrtf(dot(q,q))-RE;ls+=cdens(q,hh,k<3)*st;st*=1.75f;}
 float f=(h-cb)/(ct-cb);float be=expf(-ls),b2=expf(-ls*.22f),b3=expf(-ls*.055f);float pw=1-.75f*expf(-de*140);
-V in=mul(sunC,12.566f*(be*ph*1.05f+b2*ph2*.20f+b3*.0796f*.13f)*(.25f+.75f*pw)*.36f);in=add(in,mul(amb,(.16f+.56f*f)*(.45f+.55f*expf(-de*60))*AM));
+V in=mul(sunC,12.566f*(be*ph*1.05f+b2*ph2*.20f+b3*.0796f*.13f)*(.25f+.75f*pw)*.36f);in=add(in,mul(amb,(storm>.5f?.06f+.85f*f*f:.16f+.56f*f)*(.45f+.55f*expf(-de*60))*AM));
 float dt=expf(-de*s);L_=add(L_,mul(in,T*(1-dt)));tf+=t*T*(1-dt);tw+=T*(1-dt);T*=dt;}
 if(tw>1e-4f){tf/=tw;float fog=1-expf(-tf/ (storm>.5f?26000:52000));V cc=add(mul(L_,1-fog),mul(sky,fog*(1-T)));col=add(mul(col,T),cc);}}}
 return col;}
 int main(int c,char**A){int pr=atoi(A[1]),W=atoi(A[2]),Hh=W/4;build();sunI=22;storm=0;float el,az;
-if(pr==0){el=7.5;az=-52;cover=.37;dens=.016;cb=1700;ct=4300;cirrus=.42;turb=2.3;AM=1.1;}
+if(pr==0){el=7.5;az=-52;cover=.37;dens=.016;cb=1700;ct=4300;cirrus=.36;turb=2.3;AM=1.1;}
 else if(pr==1){el=44;az=-125;cover=.38;dens=.020;cb=1600;ct=4300;cirrus=.12;turb=1.2;AM=1.0;}
-else {el=5.5;az=-60;cover=.60;dens=.017;cb=1200;ct=4200;cirrus=.5;turb=2.6;storm=1;sunI=17;AM=1.25;}
+else {el=16;az=-60;cover=.76;dens=.013;cb=1000;ct=4600;cirrus=0;turb=2.6;storm=1;sunI=17;AM=1.7;}
 el*=M_PI/180;az*=M_PI/180;sun=v(sinf(az)*cosf(el),sinf(el),-cosf(az)*cosf(el));
 V o=v(0,RE+2500,0);V T=trans(od(o,sun,32));V sunC=mul(T,sunI);V tr;V amb=v(0,0,0);for(int i=0;i<64;i++){float a=i*2.399963f,y=(i+.5f)/64;float r=sqrtf(1-y*y);amb=add(amb,mul(atmo(v(cosf(a)*r,y,sinf(a)*r),&tr),1.f/64));}
 amb=mul(amb,storm>.5f?1.5f:1.25f);
