@@ -37,7 +37,7 @@ const ROAD_MAIN=/*glsl*/`{
     vec4 A=RD(p*.71,0.);float ti=floor(sd/24.),fl=h12(vec2(ti,3.))>.5?-1.:1.,fv=h12(vec2(ti,8.))>.5?-1.:1.;vec2 wk=vec2(fl/12.,fv/24.);vec4 W=textureGrad(uRd,vec3(p*wk+.5,5.),px*wk,py*wk);float da=max(max(fw.x,fw.y*.75),.003);
     // old asphalt is bleached and stony, a new layer is black and even; every pass of the paver differs a little
     float ps=(la+9.15)/3.05+(n2.b-.5)*.02,tone=.93+.14*h12(vec2(floor(ps),floor(age*977.))),l=la-vR.z;
-    float tw=exp(-pow((abs(al-3.1)-.78)/.34,2.)),rl=exp(-pow((abs(l)-.80)/.38,2.)),rub=clamp((rl*.75+.35*exp(-l*l*.3))*(.16+.62*vX.y)*(.55+.75*n1.g)+W.a*(.12+.75*vX.y)*(.4+.6*A.a),0.,1.);
+    float tw=exp(-sqr((abs(al-3.1)-.78)/.34)),rl=exp(-sqr((abs(l)-.80)/.38)),rub=clamp((rl*.75+.35*exp(-l*l*.3))*(.16+.62*vX.y)*(.55+.75*n1.g)+W.a*(.12+.75*vX.y)*(.4+.6*A.a),0.,1.);
     float cr=0.,sl=0.,st=0.,mp=0.,md=0.;
     float base=mix(.046,.098,age)*tone*mix(.84,1.16,n1.g)*(.93+.15*n2.b);a=vec3(1.,.985,.95)*base*mix(.78+.44*A.b,.52+.96*A.b,.25+.7*age);
     r=mix(.80,.90,age)-.10*A.a*tw;nn=(A.rg*2.-1.)*mix(.7,1.,age);a*=1.-.17*tw*(.4+.6*age)+.05*exp(-al*al*.7);
@@ -56,7 +56,7 @@ const ROAD_MAIN=/*glsl*/`{
     float keep=1.-mp;float cm=smoothstep(.40,.66,age*.62+n1.b*.42)*keep;if(cm>0.){float d=W.r*.12+(A.a-.5)*.010;cr=bar(d,.0022+.0035*cm,da)*cm*step(W.r,.97);a*=1.-.80*cr;a+=.016*cm*exp(-d*70.)*(1.-cr)*near;}
     float sa=smoothstep(.30,.42,age)*smoothstep(.98,.80,age)*step(.30,h12(vec2(ti,14.)))*keep;if(sa>0.){float d=W.g*.12+(n3.g-.5)*.022+(A.a-.5)*.010;sl=bar(d,.036,da)*sa*step(W.g,.97);a=mix(a,vec3(.017,.017,.018)*(.8+.4*A.b),sl*.90);r=mix(r,.46,sl);nn*=1.-.7*sl;}
     // oil under the middle of the lanes, tyre rubber, polished stone
-    st=W.b*(.35+.5*age)*keep+.10*exp(-pow((al-3.1)/.42,2.))*(.4+.8*n2.g);a*=1.-.52*st;r-=.26*st;a=mix(a,vec3(.022,.022,.023)*(.7+.6*A.b),rub*.62);r-=.13*rub;
+    st=W.b*(.35+.5*age)*keep+.10*exp(-sqr((al-3.1)/.42))*(.4+.8*n2.g);a*=1.-.52*st;r-=.26*st;a=mix(a,vec3(.022,.022,.023)*(.7+.6*A.b),rub*.62);r-=.13*rub;
 #if defined(CITY)&&defined(DETAIL)
     // manhole covers in a square of newer asphalt
     {float mc=floor(sd/43.),o=h12(vec2(mc,33.));vec2 q=vec2(la-(o<.5?-1.:1.)*(1.55+3.1*h12(vec2(mc,35.))*.12),(fract(sd/43.)-.5)*43.-(h12(vec2(mc,34.))-.5)*26.);if(o<.76&&abs(q.x)<.8&&abs(q.y)<.8&&abs(vX.x)>5.){float R=length(q),sq=inn(abs(q.x)-.56,fw.x)*inn(abs(q.y)-.56,fw.y),aa=max(fw.x,fw.y*.5);a=mix(a,vec3(.060,.059,.057)*(.5+A.b),sq*.9);a*=1.-.6*(sq-inn(abs(q.x)-.545,fw.x)*inn(abs(q.y)-.545,fw.y));float ir=inn(R-.335,aa),lid=inn(R-.285,aa);vec2 g=q*31.4;float bp=sin(g.x)*sin(g.y);a=mix(a,mix(vec3(.050,.040,.034),vec3(.135,.120,.105),smoothstep(.1,.7,bp)*close*lid+.45*(ir-lid))*(.8+.4*n3.b),ir);a*=1.-.8*bar(R-.292,.007,aa);nn=mix(nn,vec2(cos(g.x)*sin(g.y),sin(g.x)*cos(g.y))*.55*lid*close,ir);r=mix(r,.50,ir);cr*=1.-ir;keep*=1.-ir;}}

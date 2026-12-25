@@ -26,7 +26,7 @@ return mat3(viewMatrix)*c2w(d);}
 float ao1=1.,coat=1.,env1=1.;vec3 glow=vec3(0.);
 // the pair of car axes a patch of skin faces, for patterns that have no texture layout
 void plane(vec3 n,out vec3 a,out vec3 b){vec3 k=abs(n);if(k.y>k.x&&k.y>k.z){a=vec3(1.,0.,0.);b=vec3(0.,0.,1.);}else if(k.x>k.z){a=vec3(0.,0.,1.);b=vec3(0.,1.,0.);}else{a=vec3(1.,0.,0.);b=vec3(0.,1.,0.);}}
-vec3 bump(vec3 n,float h){vec3 p=-vViewPosition,x=dFdx(p),y=dFdy(p);vec3 r1=cross(y,n),r2=cross(n,x);float d=dot(x,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*n-g);}
+vec3 bump(vec3 n,float h){vec3 p=-vViewPosition,x=dFdx(p),y=dFdy(p);vec3 r1=cross(y,n),r2=cross(n,x);float d=dot(x,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize((abs(d)+1e-12)*n-g);}
 float hexd(vec2 p){vec2 r=vec2(1.,1.7320508),h=r*.5;vec2 a=mod(p,r)-h,b=mod(p-h,r)-h;vec2 g=dot(a,a)<dot(b,b)?a:b;g=abs(g);return .5-max(dot(g,vec2(.5,.8660254)),g.x);}
 // imigongo: the nested zigzag pattern of eastern Rwanda, x along the band, y across it (0..1)
 float imigongo(vec2 p,float w){float f=abs(fract(p.x)-.5)*2.+abs(p.y-.5)*2.;f*=2.;return mix(.5,smoothstep(-w,w,abs(fract(f)-.5)-.25),clamp(1.4-w*3.,0.,1.));}
@@ -127,7 +127,7 @@ if(uWet>0.)coat=mix(coat,1.,.5*uWet);
 if(vS.y>.5)ao1=pow(ao1,.72);}`;
 const IBL=/*glsl*/`{vec3 rv=reflectVec;float shade=1.;if(rv.y<-.02){ // reflections of the road: aimed at the right spot, and dark where the car itself shades it
 float t=max(vWP.y-vO.y,.02)/-rv.y;vec3 h=vWP+rv*t-vO.xyz;vec2 q=w2c(h).xz;vec2 u=vec2((q.x+1.7)/3.4,(q.y+3.)/6.4);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)shade=1.-.92*texture2D(uUnder,u).r*smoothstep(3.,.4,t);if(t<30.)rv=normalize(h-vec3(0.,.85,0.));}
-if(uCubeOn>.5)return textureLod(uCube,rv,pow(roughness,.72)*uCubeL).rgb*envMapIntensity*shade*env1;
+if(uCubeOn>.5){vec3 q=textureLod(uCube,rv,pow(roughness,.72)*uCubeL).rgb;if(broken(q))q=skyLod(vec3(rv.x,max(rv.y,.05),rv.z),5.)*.5;return q*envMapIntensity*shade*env1;}
 shade*=mix(.38,1.,smoothstep(-.04,.30,reflectVec.y));vec4 envMapColor=textureLod(envMap,envMapRotation*reflectVec,roughnessToMip(roughness));return envMapColor.rgb*envMapIntensity*shade*env1;}`;
 const ENV_RE=/vec4 envMapColor = textureLod\( envMap, envMapRotation \* reflectVec, roughnessToMip\( roughness \) \);\s*return envMapColor.rgb \* envMapIntensity;/;
 const VERT=GL.replace(/;flat varying vec4 vI/,';flat varying vec4 vI')+/*glsl*/`

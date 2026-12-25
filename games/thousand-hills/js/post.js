@@ -2,7 +2,7 @@
 // camera motion blur, depth of field, lens flare, ACES filmic tone mapping and grading.
 import {THREE,U,COMMON,clamp} from './core.js';
 // Every pass reads the scene through rd(): a pixel that is not a number, or far below zero, would grow into a black blot in blur and bloom. Its neighbour takes its place, or zero.
-const RD=`bool bad(vec3 c){return any(isnan(c))||any(isinf(c))||!(dot(abs(c),vec3(1.))<2e5);}
+const RD=`bool bad(vec3 c){return any(equal(floatBitsToUint(c)&uvec3(0x7f800000u),uvec3(0x7f800000u)))||dot(abs(c),vec3(1.))>2e5;}
 vec4 rd(sampler2D s,vec2 p){vec4 c=textureLod(s,p,0.);if(bad(c.rgb)){vec2 e=2.6/vec2(textureSize(s,0));c=textureLod(s,p+e,0.);if(bad(c.rgb))c=textureLod(s,p-e*1.7,0.);if(bad(c.rgb))c=vec4(0.,0.,0.,1.);}c.rgb=max(c.rgb,0.);return c;}
 `;
 const VS='varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
@@ -40,7 +40,7 @@ export class Post{
       void main(){vec4 c=rd(t,v);float z=textureLod(d,v,0.).r;
       if(dof>.01){float D=vz(z);float coc=clamp(max(abs(D-fd)-2.6,0.)/max(D,.1)*dof*(D<fd?.7:1.),0.,1.)*res.y*.0135;if(coc<.6){gl_FragColor=vec4(air(c.rgb,D),1.);return;}vec3 a=c.rgb;float w=1.;float r0=h(gl_FragCoord.xy)*6.283;for(int i=0;i<DOFN;i++){float f=sqrt((float(i)+.5)/float(DOFN));float g=float(i)*2.39996+r0;vec2 o=vec2(cos(g),sin(g))*f;vec2 u=v+o*coc/res;vec4 s=rd(t,u);float sz=vz(textureLod(d,u,0.).r);float sc=clamp(max(abs(sz-fd)-2.6,0.)/max(sz,.1)*dof,0.,1.)*res.y*.0135;float k=sz>D-.4?1.:smoothstep(0.,1.,sc/(f*coc+.6));a+=min(s.rgb,vec3(7.))*k;w+=k;}gl_FragColor=vec4(air(a/w,D),1.);return;}
       if(amt>.001&&c.a>.55){vec3 c0=c.rgb;vec4 w=iVP*vec4(v*2.-1.,z*2.-1.,1.);w/=w.w;vec4 p=pVP*w;vec2 q=p.xy/p.w*.5+.5;vec2 vel=(v-q)*amt;float l=length(vel*vec2(res.x/res.y,1.));vel*=min(1.,.045/max(l,1e-5));l=min(l,.045);if(l*res.y>1.2){float j=h(gl_FragCoord.xy)-.5;vec3 a=vec3(0.);float n=0.;for(int i=0;i<11;i++){vec2 u=v+vel*((float(i)+j)/11.-.45);vec4 s=rd(t,u);float k=step(.97,s.a);a+=min(s.rgb,vec3(30.))*k;n+=k;}c.rgb=mix(c0,n>0.?a/n:c0,smoothstep(.55,1.,c.a));}}
-      gl_FragColor=vec4(air(c.rgb,vz(z)),1.);}`,{ao:{value:null},vol:{value:null},aoS:{value:new THREE.Vector2()},voS:{value:new THREE.Vector2()},aoK:{value:0},volK:{value:0},ex:{value:1},t:{value:null},d:{value:null},iVP:{value:new THREE.Matrix4()},pVP:{value:new THREE.Matrix4()},res:{value:new THREE.Vector2()},amt:{value:0},dof:{value:0},fd:{value:8},nr:{value:.2}},{DOFN:Q.ssr?52:26});
+      gl_FragColor=vec4(air(c.rgb,vz(z)),1.);}`,{ao:{value:null},vol:{value:null},aoS:{value:new THREE.Vector2()},voS:{value:new THREE.Vector2()},aoK:{value:0},volK:{value:0},ex:{value:1},t:{value:null},d:{value:null},iVP:{value:new THREE.Matrix4()},pVP:{value:new THREE.Matrix4()},res:{value:new THREE.Vector2()},amt:{value:0},dof:{value:0},fd:{value:8},nr:{value:.2}},{DOFN:Q.name=='low'?26:52});
     this.final=M(`uniform sampler2D t,b,sh,eye;uniform highp sampler2D d;uniform vec4 lens;uniform float nr,adapt;uniform vec2 res,sun;uniform float expo,time,bloom,flare,asp,fade,spd,storm,sharp;uniform vec3 lift,gain;uniform float sat,toe;
       float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       // ACES filmic curve (RRT and ODT fit by Stephen Hill), linear in, linear out

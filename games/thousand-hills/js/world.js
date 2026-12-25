@@ -62,7 +62,7 @@ void ground(vec3 w,vec3 N,float dist,out vec3 alb,out vec3 dn,out float rough,ou
   if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.){
     // streets are stored as the distance to their edge, so kerbs stay sharp close up
     vec3 s3=texture2D(uStreet,q).rgb;float sp=(s3.r*255.-128.)/14.,su=(s3.g*255.-128.)/14.,aa=clamp(fwidth(sp),.05,2.);float urban=smoothstep(.02,.22,m.b+m.r*.5);
-    float mur=smoothstep(-aa-.35,aa+.25,su+(v3.y-.5)*1.3);if(mur>0.){vec3 mc=d0.rgb*vec3(1.02,.80,.66)*(.78+.5*v3.z);mc*=1.-.22*exp(-pow((su-1.25)/.38,2.))*near;alb=mix(alb,mc,mur);}
+    float mur=smoothstep(-aa-.35,aa+.25,su+(v3.y-.5)*1.3);if(mur>0.){vec3 mc=d0.rgb*vec3(1.02,.80,.66)*(.78+.5*v3.z);mc*=1.-.22*exp(-sqr((su-1.25)/.38))*near;alb=mix(alb,mc,mur);}
     float lot=smoothstep(.35,.65,s3.b);vec3 as=gr.rgb*vec3(.30,.30,.31)*(.8+.45*v3.x);alb=mix(alb,as*1.35,lot);
     float walk=smoothstep(-2.15-aa,-2.15+aa,sp)*urban;vec2 bk=w.xz*vec2(4.6,9.2);bk.x+=step(.5,fract(bk.y*.5))*.5;vec2 bf=abs(fract(bk)-.5);float joint=smoothstep(.5,.40,max(bf.x,bf.y));vec3 pv=mix(vec3(.235,.150,.115),vec3(.260,.245,.225),step(.45,v2.x))*(.80+.35*h12(floor(bk))*near)*mix(1.,.62+.38*joint,near);alb=mix(alb,pv*(.75+.5*v3.z),walk);
     float kb=smoothstep(-.34-aa,-.34+aa,sp);alb=mix(alb,vec3(.40,.385,.355)*(.7+.5*v3.x),kb);
@@ -130,7 +130,7 @@ export class World{
         vec2 n=wv(p,vec2(.022,.017),.145)*.34*f1+wv(p.yx,vec2(-.012,.019),.047)*.42*f2+wv(p,vec2(.0045,-.0062),.0113)*.36*f3+wv(p.yx,vec2(.002,.003),.0021)*.17;
         float gust=texture2D(uNoise,p*.0011+uTime*.0009).g;n*=.30+.75*smoothstep(.25,.75,gust)+rain*.35;
         vec3 N=normalize(vec3(n.x*.62,1.,n.y*.62));float bed=-12.;vec2 q=p/${WORLD}.+.5;if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.)bed=terr(p).x-uSea.w;float dep=max(0.,-bed);float rough=1.6+2.6*(1.-f2);
-        float nv=max(dot(N,-v),.03);float F=.02+.98*pow(1.-nv,5.);F=min(F,.92);
+        float nv=clamp(dot(N,-v),.03,1.);float F=.02+.98*pow(1.-nv,5.);F=min(F,.92);
         vec3 r=reflect(v,N);r.y=abs(r.y)+.004;r=normalize(r);vec3 R=skyLod(r,rough);
 #ifdef MIRROR
         if(uMirrorOn>.5){vec4 q4=uMirrorM*vec4(vWP,1.);vec2 mu=q4.xy/q4.w+vec2(n.x,abs(n.y)*1.6+n.x*.4)*vec2(.055,.085)*(.35+.65*f2);R=textureLod(uMirror,clamp(mu,.002,.998),.4+1.6*rain+1.2*(1.-f2)).rgb;}else
@@ -138,7 +138,7 @@ export class World{
         {
         vec4 s=ssr(vWP+vec3(0.,.02,0.),normalize(vec3(r.x,r.y,r.z)),dist<400.?500.:1800.,ign(gl_FragCoord.xy));R=mix(R,s.rgb,s.a);}
         float sh=hillSun(vWP);float sl=max(dot(N,uSunDir),0.);
-        vec3 H=normalize(uSunDir-v);float a=mix(.045,.13,1.-f3)+rain*.05;float a2=a*a;a2*=a2;a2=max(a2,2e-5);float nh=max(dot(N,H),0.);float d=nh*nh*(a2*1.-1.)+1.;float D=min(a2/(3.14159*d*d),900.);float Fh=.02+.98*pow(1.-max(dot(H,-v),0.),5.);
+        vec3 H=normalize(uSunDir-v);float a=mix(.045,.13,1.-f3)+rain*.05;float a2=a*a;a2*=a2;a2=max(a2,2e-5);float nh=max(dot(N,H),0.);float d=nh*nh*(a2*1.-1.)+1.;float D=min(a2/(3.14159*d*d),900.);float Fh=.02+.98*pow(1.-clamp(dot(H,-v),0.,1.),5.);
         vec3 spec=uSunCol*sh*D*Fh*.25/max(nv,.12)*step(.0,uSunDir.y)*sl*1.6;
         float path=dep/max(-v.y,.16);vec3 T=exp(-vec3(.55,.20,.24)*min(path,40.)*.42);vec3 amb=skyLod(vec3(0.,1.,0.),7.)*.55+uSunCol*sh*uSunDir.y*.30;
         vec3 body=mix(uDeep,uShal,exp(-dep*.35))*amb*2.4;vec3 bottom=vec3(.17,.12,.07)*amb*.55;

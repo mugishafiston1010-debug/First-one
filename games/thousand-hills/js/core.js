@@ -44,10 +44,14 @@ export const COMMON=/*glsl*/`
 #ifndef TH_COMMON
 #define TH_COMMON
 uniform float uTime,uSkyGain,uWet,uWind,uNight,uClipY,uLamp,uStars;uniform vec3 uSunDir,uSunCol;uniform vec4 uFog,uSea,uCloud,uMist;uniform vec2 uSkyS;uniform sampler2D uSky,uShadowH,uNoise;
+// A square. pow() of a number below zero has no defined result: Apple graphics chips return "not a number", which is drawn black.
+float sqr(float x){return x*x;}
+// true when a colour holds something that is not a finite number; reads the bits, because a compiler may drop isnan()
+bool broken(vec3 c){return any(equal(floatBitsToUint(c)&uvec3(0x7f800000u),uvec3(0x7f800000u)));}
 float seaY(vec2 p){return distance(p,uSea.xy)<uSea.z?uSea.w:-999.;}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 // clouds drift slowly round the sky, but stay put beside the sun, whose glow is part of the picture
-vec2 skyUV(vec3 d){float e=asin(clamp(d.y,0.,1.))/1.5707963,a=atan(d.x,-d.z)*.15915494+.5;a+=uSkyS.x*smoothstep(.02,.22,abs(fract(a-uSkyS.y+.5)-.5));return vec2(a,1.-pow(e,.6666667));}
+vec2 skyUV(vec3 d){float e=asin(clamp(d.y,0.,1.))/1.5707963,a=atan(d.x,abs(d.z)<1e-6?-1e-6:-d.z)*.15915494+.5;a+=uSkyS.x*smoothstep(.02,.22,abs(fract(a-uSkyS.y+.5)-.5));return vec2(a,1.-pow(e,.6666667));}
 vec3 skyDec(vec3 c){vec3 y=pow(c,vec3(2.2));return y/(1.004-y)*uSkyGain;}
 vec3 skyLod(vec3 d,float l){vec2 q=skyUV(d);q.y=min(q.y,1.-.55*exp2(l)/1024.);return skyDec(textureLod(uSky,q,l).rgb);}
 vec3 fogCol(vec3 d){vec3 q=normalize(vec3(d.x,max(d.y,0.)+.022,d.z));return skyLod(q,4.5);}
@@ -70,7 +74,8 @@ const C=THREE.ShaderChunk;
 C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vWP;\n#endif';
 C.fog_vertex='#ifdef USE_FOG\nvWP=cameraPosition+mvPosition.xyz*mat3(viewMatrix);\n#endif';
 C.fog_pars_fragment='#ifdef USE_FOG\nvarying vec3 vWP;\n'+COMMON+'\n#endif';
-C.fog_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=applyFog(gl_FragColor.rgb,vWP,cameraPosition);\n#endif';
+// safety net: a broken pixel becomes grey in the light of the sky, so it can never spread through reflections, blur or bloom
+C.fog_fragment='#ifdef USE_FOG\nif(broken(gl_FragColor.rgb))gl_FragColor.rgb=skyLod(vec3(0.,1.,0.),6.)*.12;\ngl_FragColor.rgb=applyFog(gl_FragColor.rgb,vWP,cameraPosition);\n#endif';
 C.shadowmap_pars_fragment+=/*glsl*/`
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS>0
 uniform highp sampler2DShadow uFarSh;uniform mat4 uFarMat;uniform float uSoft;
