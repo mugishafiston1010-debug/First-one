@@ -3,7 +3,7 @@
 import {THREE,WORLD,fx,clamp,wrap} from './core.js';
 import {Kit,kitMaterial,kitDepth} from './signs_kit.js';import {buildAtlas} from './signs_atlas.js';import {JUNCTIONS,STOPS,LIGHTS,DIRS,CAMERAS,mainName} from './signs_data.js';
 import * as I from './signs_items.js';import {shop,rows,shopClear,trims,village} from './signs_shops.js';
-const SPAN=85,FINE=230,BIG=620;
+const SPAN=85,FINE=190,BIG=470;
 /** Circles on the ground, to keep new things clear of trees, lamps and each other. */
 class Grid{
   constructor(){this.m=new Map()}
@@ -68,7 +68,7 @@ export class Signs{
     const ban=['b_kigali','b_isuku','b_murakaza'];C.lamps.forEach(([i,s],n)=>{if(!(i<232||i>1405))return;if(n%2)return;const p=t.pose(i*ds,s*(t.edge+.75)),k=this.kit(i,true);k.at(p.x,t.y[i]-.1,p.z,Math.atan2(-p.tx,-p.tz));if(s>0)I.banner(k,A,ban[(n>>1)%3],.16,4.5);else I.banner(k,A,ban[(n>>1)%3],-.90,4.5)});
     // flags by the Convention Centre and at the ministries
     for(const[i,s,n]of[[1905,-1,7],[1640,1,5],[24,1,5]]){let m=0;for(let a=0;a<n*2.2&&m<n;a++){const q=this.find(i+a*1.05,s,12.6,{range:0,gap:0,see:false,r:.7,rise:3});if(!q)continue;const k=this.kit(q.i,true);this.frame(k,q,'r');I.flagPole(k,A,m==(n>>1)?'flag':m%2?'flag1':'flag2',m==(n>>1)?9:8,1.8);this.mark(q,.6,false);m++}}
-    for(const h of[...this.shops])shop(this,h);rows(this,[[150,-1,11],[1168,1,12],[1190,-1,9],[1255,1,8],[1300,-1,12],[1330,1,10],[1366,-1,9],[1440,1,12],[1500,-1,9],[1735,1,11],[1800,-1,8],[560,1,9],[905,-1,9]]);this.poles();{const k=this.kit(1918,true);k.at(-452,this.gnd(-452,1351),1351,.4);I.telecom(k,38)}
+    for(const h of[...this.shops])shop(this,h);rows(this,[[150,-1,11],[1168,1,12],[1190,-1,9],[1255,1,8],[1300,-1,12],[1330,1,10],[1366,-1,9],[1440,1,12],[1500,-1,9],[1735,1,11],[1800,-1,8],[560,1,9],[905,-1,9]]);this.poles();{const k=this.kit(1918,2);k.at(-452,this.gnd(-452,1351),1351,.4);I.telecom(k,38)}
     this.gardens();trims(this)}
   /** Shelter, route totem, sign and a few bollards. */
   stop(i,s,name){const t=this.track,q=this.find(i,s,11.55,{range:9,see:false,gap:0,r:.8,pts:[[-2.6,0,.8],[2.6,0,.8],[-1.3,.6,.6],[1.3,.6,.6]]});if(!q)return;const k=this.kit(q.i,true);let hi=-1e9,lo=1e9;for(const a of[-2.9,0,2.9])for(const b of[-1,1]){const p=t.pose(q.i*t.ds+a,s*(11.4+b)),g=this.gnd(p.x,p.z);hi=Math.max(hi,g);lo=Math.min(lo,g)}
