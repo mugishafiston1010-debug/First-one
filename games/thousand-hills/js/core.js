@@ -38,26 +38,32 @@ export const TIERS={
 export const U={
   uTime:{value:0},uSunDir:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color()},uSky:{value:null},uSkyGain:{value:1},uFog:{value:new THREE.Vector4(.00011,.0032,.00001,1)},
   uShadowH:{value:null},uFarSh:{value:null},uFarMat:{value:new THREE.Matrix4()},uTerrain:{value:null},uTN:{value:null},uMask:{value:null},uNoise:{value:null},uWet:{value:0},uWind:{value:1},
-  uCube:{value:null},uCubeOn:{value:0},uCubeL:{value:7},uIn:{value:0},uPrev:{value:null},uPrevD:{value:null},uPrevVP:{value:new THREE.Matrix4()},uSSR:{value:0},uNight:{value:0},uHead:{value:[new THREE.Vector4(),new THREE.Vector4()]},uCentre:{value:new THREE.Vector3()},uSea:{value:new THREE.Vector4(0,0,1e6,0)},uSoft:{value:0},uClipY:{value:-1e4},uMirror:{value:null},uMirrorM:{value:new THREE.Matrix4()},uMirrorOn:{value:0},uLamp:{value:0},uStars:{value:0}};
+  uCube:{value:null},uCubeOn:{value:0},uCubeL:{value:7},uIn:{value:0},uPrev:{value:null},uPrevD:{value:null},uPrevVP:{value:new THREE.Matrix4()},uSSR:{value:0},uNight:{value:0},uHead:{value:[new THREE.Vector4(),new THREE.Vector4()]},uCentre:{value:new THREE.Vector3()},uSea:{value:new THREE.Vector4(0,0,1e6,0)},uSoft:{value:0},uClipY:{value:-1e4},uMirror:{value:null},uMirrorM:{value:new THREE.Matrix4()},uMirrorOn:{value:0},uLamp:{value:0},uStars:{value:0},uCloud:{value:new THREE.Vector4()},uMist:{value:new THREE.Vector4(0,20,.04,0)},uSkyS:{value:new THREE.Vector2()}};
 export const WORLD=3072,TRES=1024;
 export const COMMON=/*glsl*/`
 #ifndef TH_COMMON
 #define TH_COMMON
-uniform float uTime,uSkyGain,uWet,uWind,uNight,uClipY,uLamp,uStars;uniform vec3 uSunDir,uSunCol;uniform vec4 uFog,uSea;uniform sampler2D uSky,uShadowH,uNoise;
+uniform float uTime,uSkyGain,uWet,uWind,uNight,uClipY,uLamp,uStars;uniform vec3 uSunDir,uSunCol;uniform vec4 uFog,uSea,uCloud,uMist;uniform vec2 uSkyS;uniform sampler2D uSky,uShadowH,uNoise;
 float seaY(vec2 p){return distance(p,uSea.xy)<uSea.z?uSea.w:-999.;}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-vec2 skyUV(vec3 d){float e=asin(clamp(d.y,0.,1.))/1.5707963;return vec2(atan(d.x,-d.z)*.15915494+.5,1.-pow(e,.6666667));}
+// clouds drift slowly round the sky, but stay put beside the sun, whose glow is part of the picture
+vec2 skyUV(vec3 d){float e=asin(clamp(d.y,0.,1.))/1.5707963,a=atan(d.x,-d.z)*.15915494+.5;a+=uSkyS.x*smoothstep(.02,.22,abs(fract(a-uSkyS.y+.5)-.5));return vec2(a,1.-pow(e,.6666667));}
 vec3 skyDec(vec3 c){vec3 y=pow(c,vec3(2.2));return y/(1.004-y)*uSkyGain;}
 vec3 skyLod(vec3 d,float l){vec2 q=skyUV(d);q.y=min(q.y,1.-.55*exp2(l)/1024.);return skyDec(textureLod(uSky,q,l).rgb);}
 vec3 fogCol(vec3 d){vec3 q=normalize(vec3(d.x,max(d.y,0.)+.022,d.z));return skyLod(q,4.5);}
-float fogAmt(vec3 cam,vec3 v,float dist){float k=uFog.y,dy=v.y*k;float a=abs(dy)<1e-3?1.:(1.-exp(-dy))/dy;return 1.-exp(-dist*(uFog.x*exp(-max(cam.y,0.)*k)*a+uFog.z));}
-vec3 applyFog(vec3 c,vec3 wp,vec3 cam){vec3 v=wp-cam;float d=length(v);return mix(c,fogCol(v/d),fogAmt(cam,v,d));}
+float fogAmt(vec3 cam,vec3 v,float dist){float k=uFog.y,dy=v.y*k;float a=abs(dy)<1e-3?1.:(1.-exp(-dy))/dy,o=dist*(uFog.x*exp(-max(cam.y,0.)*k)*a+uFog.z);
+  // a second, thin layer: mist that lies in the valleys and on the lake
+  if(uMist.x>0.){float m=v.y*uMist.z;o+=max(dist-uMist.w,0.)*uMist.x*exp(clamp((uMist.y-cam.y)*uMist.z,-9.,1.2))*(abs(m)<1e-3?1.:(1.-exp(-m))/m);}return 1.-exp(-o);}
+// the first kilometres of air look blue, more air looks white: this separates one hill from the next
+vec3 applyFog(vec3 c,vec3 wp,vec3 cam){vec3 v=wp-cam;float d=length(v),a=fogAmt(cam,v,d);return mix(c,fogCol(v/d)*mix(vec3(1.),vec3(.68,.88,1.16),uFog.w*(1.-a)),a);}
 // light focused by ripples: bright moving lines where the surface acts as a lens
 float caustic(vec2 p){p=mod(p*1.3,6.2831853)-250.;vec2 i=p;float c=1.,t=uTime*.8+23.;for(int n=0;n<4;n++){float k=t*(1.-3.5/float(n+1));i=p+vec2(cos(k-i.x)+sin(k+i.y),sin(k-i.y)+cos(k+i.x));c+=1./length(vec2(p.x/(sin(i.x+k)/.005),p.y/(cos(i.y+k)/.005)));}c=1.17-pow(c/4.,1.4);return pow(abs(c),8.);}
 // Fresnel rim: grazing edges pick up the sky, and glow when the sun is behind them
 vec3 rimLight(vec3 n,vec3 v,vec3 l,vec3 sun,float ao){float f=pow(1.-clamp(dot(n,v),0.,1.),4.);float b=pow(clamp(dot(-v,l),0.,1.),2.);return f*(sun*(.06+.55*b)+fogCol(vec3(uSunDir.x,.2,uSunDir.z))*.22*ao);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-float hillSun(vec3 w){vec2 q=w.xz/${WORLD}.+.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return 1.;return smoothstep(-2.2,2.2,w.y-texture2D(uShadowH,q).r);}
+// shadows of the drifting clouds: uCloud = strength, offset x, offset z, size
+float cloudSun(vec3 w){if(uCloud.x<=0.)return 1.;vec2 p=(w.xz-uSunDir.xz/max(uSunDir.y,.3)*w.y+uCloud.yz)*uCloud.w;float n=textureLod(uNoise,p,0.).g*.72+textureLod(uNoise,p.yx*3.1+.4,0.).b*.28;return 1.-uCloud.x*smoothstep(.49,.60,n);}
+float hillSun(vec3 w){float c=cloudSun(w);vec2 q=w.xz/${WORLD}.+.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return c;return smoothstep(-2.2,2.2,w.y-texture2D(uShadowH,q).r)*c;}
 #endif
 `;
 const C=THREE.ShaderChunk;
