@@ -146,7 +146,7 @@ vec3 cP=position;vP=position;vNl=normal;vU=uv;vI=aM;vA=aM.y/255.;vF=aF;vS=aS;vC=
 {vec3 o=instanceMatrix[3].xyz,f=instanceMatrix[2].xyz;vO=vec4(o,atan(f.x,f.z));}
 #ifdef CAR_CABIN
 if(aB.x+aB.y+aB.z+aB.w>0.){float sd=position.x<0.?-1.:1.;vec3 m=vec3(sd,1.,1.),S=uArm[0].xyz*m,E=uArm[1].xyz*m,H=uArm[2].xyz*m,W=uArm[3].xyz;vec3 k=vec3(0.,.36914,-.92937);float a=aS.z;
- if(aB.w>0.){vec3 n=vec3(0.,.80,.335);float t=-clamp(a*.14,-.30,.30)*aB.w;cP=n+spin(position-n,vec3(0.,1.,0.),t);objectNormal=spin(normal,vec3(0.,1.,0.),t);if(aS.y>.5)cP=vec3(0.,-2.,0.);}
+ if(aB.w>0.){vec3 n=vec3(0.,.80,.335);float t=clamp(a*.14,-.30,.30)*aB.w;cP=n+spin(position-n,vec3(0.,1.,0.),t);objectNormal=spin(normal,vec3(0.,1.,0.),t);if(aS.y>.5)cP=vec3(0.,-2.,0.);}
  else if(aB.x>.99){cP=W+spin(position-W,k,a);objectNormal=spin(normal,k,a);}
  else{vec3 h=W+spin(H-W,k,a),e=bend(S,h);vec3 u0=normalize(E-S),u1=normalize(e-S),f0=normalize(H-E),f1=normalize(h-e);cP=mix(S+turn(position-S,u0,u1),e+turn(position-E,f0,f1),aB.z);objectNormal=normalize(mix(turn(normal,u0,u1),turn(normal,f0,f1),aB.z));}}
 #endif
@@ -164,6 +164,7 @@ function carMat(o,kind,u,hq){const paint=kind=='paint',m=paint?new THREE.MeshPhy
 clearcoatSpecularIndirect*=mix(1.,smoothstep(.0,.75,ao1),.85);clearcoatSpecularDirect*=smoothstep(.05,.5,ao1);
 #endif
 }`],['lights_fragment_end',`
+{float k=max(uNight*2.6,uWet*1.0),l=dot(reflectedLight.directDiffuse+reflectedLight.directSpecular,vec3(.33));k=1./(1.+l*k);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k;} // a headlight beam on the car in front must not bleach it
 if(uLamp>0.){float up=max(0.,(normal*mat3(viewMatrix)).y);reflectedLight.indirectDiffuse+=material.diffuseColor*vec3(1.,.62,.28)*uNight*(.25+1.5*up)*ao1;}
 #ifdef USE_CLEARCOAT
 reflectedLight.directSpecular+=rimLight(geometryNormal,geometryViewDir,directLight.direction,directLight.color,ao1)*.16*ao1*coat;
@@ -218,7 +219,7 @@ export class Fleet{
       const d=Math.hypot(c.x-cam.x,c.y-cam.y,c.z-cam.z),far=c.hero?0:5;s.lod=d<(s.lod==0?17:14)-far?Math.max(0,mn):d<(mn?34:58)+(s.lod==1?3:-3)?Math.max(1,mn):2;if(c.hero)s.lod=Math.min(s.lod,1);c.hide=c.hidden||false;M.copy(G);M.elements[13]+=.03;this.blob.setMatrixAt(i,c.hide?M.makeScale(0,0,0):M);
       s.v=Math.abs(c.src?.u??c.src?.v??0);const b=c.brakeL??0;s.heat=clamp(s.heat+dt*(b*s.v*.022*(1.25-s.heat)-s.heat*(.10+s.v*.0035)),0,1.2);s.sig=b>.6&&s.v>38?1:Math.max(0,s.sig-dt*1.4);s.flash=s.sig>0&&now*3.2%1<.5?1:0}this.blob.instanceMatrix.needsUpdate=true;
     for(const p of this.parts){let k=0;const im=p.im;for(let i=0;i<cars.length;i++){const c=cars[i],s=this.st[i];if(c.hide||(p.lod>=0?s.lod!=p.lod:s.lod==2&&!c.hero&&!mn&&0))continue;if(c.inside&&p.name=='glass')continue;if(p.w){if(p.lod>=0&&this.kind[i]!=p.kind)continue;for(const a of p.right?R_:L_){im.setMatrixAt(k,W[i][a]);if(p.F){p.F.setXYZW(k,c.wheelA[a],0,0,0);p.S.setXYZW(k,i,0,a<2?s.heat:s.heat*.6,this.dust[i])}k++}}
-        else{im.setMatrixAt(k,B[i]);if(p.F){p.F.setXYZW(k,c.brakeL??0,c.light??0,0,s.flash);p.S.setXYZW(k,i,c.inside?1:0,c.steer*3.2,this.dust[i])}if(p.C)p.C.setXYZ(k,this.col[i*3],this.col[i*3+1],this.col[i*3+2]);k++}}
+        else{im.setMatrixAt(k,B[i]);if(p.F){p.F.setXYZW(k,c.brakeL??0,c.light??0,0,s.flash);p.S.setXYZW(k,i,c.inside?1:0,-c.steer*3.2,this.dust[i])}if(p.C)p.C.setXYZ(k,this.col[i*3],this.col[i*3+1],this.col[i*3+2]);k++}}
       im.count=k;im.visible=k>0;if(k){im.instanceMatrix.needsUpdate=true;if(p.F)p.F.needsUpdate=p.S.needsUpdate=true;if(p.C)p.C.needsUpdate=true}}
     let k=0;for(let i=0;i<cars.length;i++){const c=cars[i],s=this.st[i],f=clamp((s.v-7)/12);if(c.hide||f<=0||s.lod==2)continue;for(let a=0;a<4;a++){M.copy(W[i][a]);if(a%2)M.multiply(TURN);this.sweep.setMatrixAt(k,M);this.sweepA.setXYZW(k,i,this.kind[i],f,0);k++}}this.sweep.count=k;this.sweep.visible=k>0;if(k){this.sweep.instanceMatrix.needsUpdate=true;this.sweepA.needsUpdate=true}
     const h=cars[0];if(h?.inside&&h.src&&now-(this.gt??0)>.07){this.gt=now;this.gauge({kmh:h.src.kmh,gear:h.src.rev?'R':h.src.gear,rpm:h.src.rpm,boost:h.src.boost})}}
