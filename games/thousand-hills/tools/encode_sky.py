@@ -1,7 +1,7 @@
 """Grades and encodes the baked skies. usage: python3 encode_sky.py <dir with S0..S2.rgbf> <assets dir>"""
 import sys,os,json,numpy as np; from PIL import Image
 D,O=sys.argv[1:3]; J=f'{O}/sky.json'; out=json.load(open(J)) if os.path.exists(J) else [{}]*3 # keeps the skies that are not baked again
-SUN=[[-0.781269,0.130526,-0.610394],[-0.589249,0.694658,0.412596],[-0.832477,0.275637,-0.480631]]; DIR=[[13.78,7.90,3.06],[20.16,17.99,14.95],[6.6,5.3,3.9]] # the storm sun is dimmed by cloud; NAME=['golden','day','storm']
+SUN=[[-0.781269,0.130526,-0.610394],[-0.589249,0.694658,0.412596],[-0.832477,0.275637,-0.480631]]; DIR=[[13.78,7.90,3.06],[20.16,17.99,14.95],[6.6,5.3,3.9]]; NAME=['golden','day','storm']
 rng=np.random.default_rng(1)
 for p in range(3):
     if not os.path.exists(f'{D}/S{p}.rgbf'): continue
