@@ -1,45 +1,13 @@
-// Converts the CarConcept glTF and EZ-Tree presets into two compact mesh packs.
-// usage: node build_meshes.mjs <CarConcept.glb> <ez-tree src/lib bundled as eztree.mjs> <out dir>
-import {NodeIO} from '@gltf-transform/core'; import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
-import {MeshoptSimplifier as MS} from 'meshoptimizer'; import sharp from 'sharp'; import fs from 'fs'; import * as THREE from 'three';
-const [,,GLB,EZ,OUT]=process.argv; await MS.ready;
+// Converts the EZ-Tree presets into a compact mesh pack. The car is made by build_car.py.
+// usage: node build_meshes.mjs <ez-tree src/lib bundled as eztree.mjs> <out dir>
+import fs from 'fs'; import * as THREE from 'three';
+const [,,EZ,OUT]=process.argv;
 function pack(file,meshes){ // [{name,...meta,attr:{pos:Int16Array(n*4)...},index}]
   const chunks=[];let off=0;const head=meshes.map(m=>{const h={...m,attr:{},index:undefined};delete h.index;for(const k in m.attr){const a=m.attr[k];h.attr[k]=[a.constructor.name,off,a.length];chunks.push(a);off+=a.byteLength;const p=(4-off%4)%4;if(p){chunks.push(new Uint8Array(p));off+=p}}
     const a=m.index;h.idx=[a.constructor.name,off,a.length];chunks.push(a);off+=a.byteLength;const p=(4-off%4)%4;if(p){chunks.push(new Uint8Array(p));off+=p}return h});
   let js=Buffer.from(JSON.stringify(head));js=Buffer.concat([js,Buffer.alloc((4-js.length%4)%4,32)]);const n=Buffer.alloc(4);n.writeUInt32LE(js.length);
   fs.writeFileSync(file,Buffer.concat([n,js,...chunks.map(a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength))]));console.log(file,(fs.statSync(file).size/1024|0)+' KB')}
 const idxArr=(a,n)=>n<65536?new Uint16Array(a):new Uint32Array(a);
-// ---- car
-{
-const io=new NodeIO().registerExtensions(ALL_EXTENSIONS),doc=await io.read(GLB),root=doc.getRoot();
-const aoT=root.listMaterials().find(m=>m.getName()=='Mechanical').getOcclusionTexture();const {data:AO,info}=await sharp(aoT.getImage()).resize(1024,1024).extractChannel(0).raw().toBuffer({resolveWithObject:true});
-const ao=(u,v)=>{u-=Math.floor(u);v-=Math.floor(v);const x=Math.min(1023,u*1024|0),y=Math.min(1023,v*1024|0);return AO[y*1024+x]/255};
-const key={'Mechanical':'mech','Glass':'glass','':'black','Interior 1':'black','Interior 2':'fabric','Floormat':'black','Panel Sides':'black','Hardware':'metal','Interior 3 Carmine':'trim','Dashboard':'dash','License':'plate','Paint 1 Carmine':'paint','Paint 2 Carmine':'paint2','Signallight':'signal','Brakelight':'brake','Headlight':'head','Mirror':'mirror','Brake':'caliper','Disc':'disc','Tireside':'tire','Tiretread':'tread','Rim2':'rim','Rim1':'rimdark'};
-const skip=/Emblem|InteriorPedal|SteeringHandle|FloorMats/i, groups={};
-const add=(part,mat,prim,M,ratio)=>{const g=(groups[part+'/'+mat]??=[]);g.push({prim,M,ratio})};
-const walk=(n,part,wm)=>{const nm=n.getName();if(/^Wheel(Front|Rear)[LR]$/.test(nm)){part=nm=='WheelFrontL'?'wheelL':nm=='WheelFrontR'?'wheelR':null;if(!part)return;wm=new THREE.Matrix4().fromArray(n.getWorldMatrix());const p=new THREE.Vector3().setFromMatrixPosition(wm);wm=new THREE.Matrix4().makeTranslation(-p.x,-p.y,-p.z);console.log(nm,p)}
-  if(nm=='InteriorSteeringCylinder'){part='steer';const W=new THREE.Matrix4().fromArray(n.getWorldMatrix()),q=new THREE.Quaternion(),s=new THREE.Vector3(),o=new THREE.Vector3();W.decompose(o,q,s);wm=new THREE.Matrix4().compose(o,q,new THREE.Vector3(1,1,1));console.log('steering origin',o.toArray(),'axis',new THREE.Vector3().setFromMatrixColumn(wm,1).toArray(),'x',new THREE.Vector3().setFromMatrixColumn(wm,0).toArray());wm.invert()}
-  const me=n.getMesh();if(me&&!skip.test(nm)){let M=new THREE.Matrix4().fromArray(n.getWorldMatrix());if(wm)M.premultiply(wm);let P=part;if(part.startsWith('wheel')&&/BrakePad/.test(nm))P=part+'pad';
-    const ratio=/Wiper/.test(nm)?.1:/Seats|Cage|Interior/.test(nm)?.45:/BrakePad/.test(nm)?.2:/Rim/.test(nm)?.55:/Hood.*0|Under/.test(nm)?.5:1;
-    for(const p of me.listPrimitives())add(P,key[p.getMaterial()?.getName()??''],p,M,ratio)}
-  n.listChildren().forEach(c=>walk(c,part,wm))};
-root.listScenes()[0].listChildren().forEach(n=>walk(n,'body',null));
-const out=[],tot=[0,0,0];const UVM=new Set(['paint','paint2','tread','tire','disc','mech','plate','dash','fabric']);
-for(const lod of[0,1,2])for(const k in groups){const [part,mat]=k.split('/');
-  if(part=='steer'&&lod==2)continue;if(lod==2&&/pad|mech|metal|signal|dash|fabric|plate|disc/.test(k.replace('wheelLpad','pad')))continue; if(lod==1&&/metal|dash/.test(mat))continue;
-  const P=[],N=[],U=[],A=[],I=[];
-  for(const {prim,M,ratio} of groups[k]){const pos=prim.getAttribute('POSITION'),nor=prim.getAttribute('NORMAL'),u0=prim.getAttribute('TEXCOORD_0'),u1=prim.getAttribute('TEXCOORD_1'),n=pos.getCount();const nm=new THREE.Matrix3().getNormalMatrix(M),v=new THREE.Vector3();
-    const p=new Float32Array(n*3),nn=new Float32Array(n*3),uu=new Float32Array(n*2),a=new Float32Array(n);const e=[];
-    for(let i=0;i<n;i++){v.fromArray(pos.getElement(i,e)).applyMatrix4(M).toArray(p,i*3);v.fromArray(nor.getElement(i,e)).applyMatrix3(nm).normalize().toArray(nn,i*3);if(u0){u0.getElement(i,e);uu[i*2]=e[0];uu[i*2+1]=e[1]}a[i]=u1?(u1.getElement(i,e),ao(e[0],e[1])):1}
-    let idx=prim.getIndices()?new Uint32Array(prim.getIndices().getArray()):Uint32Array.from({length:n},(_,i)=>i);
-    if(M.determinant()<0)for(let i=0;i<idx.length;i+=3)[idx[i],idx[i+1]]=[idx[i+1],idx[i]];
-    const wheel=part.startsWith('wheel'),r=ratio*[1,wheel?.12:.2,wheel?.02:.035][lod];
-    if(r<1){const at=new Float32Array(n*4);for(let i=0;i<n;i++){at[i*4]=nn[i*3];at[i*4+1]=nn[i*3+1];at[i*4+2]=nn[i*3+2];at[i*4+3]=a[i]}
-      const tgt=Math.max(12,Math.floor(idx.length*r/3)*3);let [res]=MS.simplifyWithAttributes(idx,p,3,at,4,[.35,.35,.35,.05],null,tgt,[.01,.05,.2][lod],[]);if(lod==2&&res.length>tgt*1.6)[res]=MS.simplifySloppy(idx,p,3,null,tgt,.2);idx=res}
-    const map=new Map();for(const i of idx){let j=map.get(i);if(j===undefined){j=P.length/3;map.set(i,j);P.push(p[i*3],p[i*3+1],p[i*3+2]);N.push(nn[i*3],nn[i*3+1],nn[i*3+2]);U.push(uu[i*2],uu[i*2+1]);A.push(a[i])}I.push(j)}}
-  if(!I.length)continue;const n=A.length,pos=new Int16Array(n*4),nor=new Int16Array(n*4);for(let i=0;i<n;i++){for(let c=0;c<3;c++){pos[i*4+c]=Math.round(P[i*3+c]*12000);nor[i*4+c]=Math.round(N[i*3+c]*32767)}pos[i*4+3]=Math.round(A[i]*32767)}
-  const attr={pos,nor};if(lod<2&&UVM.has(mat))attr.uv=new Float32Array(U);out.push({name:part,mat,lod,attr,index:idxArr(I,n)});tot[lod]+=I.length/3}
-console.log('car triangles (one L+R wheel each)',tot);pack(OUT+'/car.bin',out)}
 // ---- trees
 {
 const {Tree,TreePreset}=await import(EZ);const S=.27,out=[];
