@@ -24,6 +24,8 @@ uniform sampler2D uStreet,uFarC;
 #endif
 vec3 gN,gEm;float gR,gAO;
 vec4 lay(vec2 uv,float l){return texture(uGA,vec3(uv,l));}
+// fine detail only exists near the camera; the far pixels, which are most of them, skip the read
+vec4 fine(vec4 c,vec2 p,vec2 dx,vec2 dy,float s,float l,float near){return near>0.?mix(c,textureGrad(uGA,vec3(p*s,l),dx*s,dy*s),near):c;}
 vec3 hueVar(vec2 p){return texture2D(uNoise,p).rgb;}
 void ground(vec3 w,vec3 N,float dist,out vec3 alb,out vec3 dn,out float rough,out float ao){
   vec2 q=w.xz/${WORLD}.+.5;vec4 t=texture2D(uTN,q);vec3 m=texture2D(uMask,q).rgb;float road=m.g*0.+t.a*0.;
@@ -38,7 +40,7 @@ void ground(vec3 w,vec3 N,float dist,out vec3 alb,out vec3 dn,out float rough,ou
   float steep=1.-N.y;float dirt=clamp(m.b*.86-.22+(v3.z-.5)*.8*step(.02,m.b),0.,1.);
   float rock=smoothstep(.42,.62,steep+(v3.y-.5)*.30)*.9;float dry=clamp((v1.y-.42)*2.3+(v2.z-.5)*1.4,0.,1.)*(1.-can*.7);
   float near=1.-smoothstep(18.,110.,dist);
-  vec2 p=w.xz;vec4 g0=mix(lay(p*.043+v2.xy*.12,0.),lay(p*.31,0.),near),g1=mix(lay(p.yx*.037+.3,1.),lay(p.yx*.27,1.),near);
+  vec2 p=w.xz,pX=dFdx(p),pY=dFdy(p);vec4 g0=fine(lay(p*.043+v2.xy*.12,0.),p,pX,pY,.31,0.,near),g1=fine(lay(p.yx*.037+.3,1.),p.yx,pX.yx,pY.yx,.27,1.,near);
   float mixD=clamp((dry-.5)*2.+(g1.g-g0.g)*3.+.5,0.,1.);
   alb=mix(g0.rgb,g1.rgb,mixD);alb*=mix(vec3(1.),vec3(.76,.88,.64)+(v1.zxy-.5)*.45,.85);
   // fields: small plots with their own crop colour, terraces that follow the contour
@@ -50,7 +52,7 @@ void ground(vec3 w,vec3 N,float dist,out vec3 alb,out vec3 dn,out float rough,ou
   float tea=smoothstep(.25,.7,m.r);if(tea>.01){float ph=(w.y*1.9+dot(w.xz,vec2(.35,.22)))*1.05+v3.x*1.6;float row=smoothstep(.10,.34,abs(fract(ph)-.5));float aa=smoothstep(260.,60.,dist);row=mix(.72,row,aa);alb=mix(alb,mix(vec3(.045,.05,.02),vec3(.15,.285,.045)*(.75+.5*v2.z)*(.6+g0.g*1.5),row),tea);dirt*=1.-tea*.8;}
 #endif
   alb=mix(alb,alb*vec3(.50,.47,.36)+vec3(.012,.008,.003),can*.75);
-  vec4 d0=mix(lay(p*.05,2.),lay(p*.29,2.),near),gr=lay(p*.42,3.);
+  vec4 d0=fine(lay(p*.05,2.),p,pX,pY,.29,2.,near),gr=lay(p*.42,3.);
   float hs=g0.g*.9;float dk=smoothstep(-.18,.18,dirt*1.35-.5+(d0.r-hs)*.55);vec3 red=d0.rgb*vec3(.80,.74,.70);red=mix(red,gr.rgb*.8,.35*v3.y);alb=mix(alb,red,dk);
   vec3 rk=vec3(0.),rn=vec3(0.,0.,1.);if(rock>.01){vec3 bw=pow(abs(N),vec3(4.));bw/=bw.x+bw.y+bw.z;vec3 s=w*.085;rk=lay(s.zy*vec2(1.,-1.),4.).rgb*bw.x+lay(s.xy*vec2(1.,-1.),4.).rgb*bw.z+lay(s.xz,4.).rgb*bw.y;rk*=.55+.9*lay(w.zy*.5,3.).r;rk*=mix(vec3(.92,.78,.64),vec3(.90,.90,.86),v2.x);alb=mix(alb,rk*.72,rock);}
   float shore=smoothstep(1.7,.15,w.y-seaY(w.xz)+(v3.x-.5)*1.4);alb=mix(alb,gr.rgb*vec3(.52,.47,.40),shore);
@@ -102,19 +104,23 @@ export class World{
     this.gu={uGA:{value:ga},uGN:{value:gn},uFar:{value:0}};if(place.map.city){const[s,f]=await Promise.all([texture(mapFile('streets.png'),{repeat:false,aniso:16}),texture(mapFile('farc.webp'),{srgb:true,repeat:false,aniso:8})]);this.gu.uStreet={value:s};this.gu.uFarC={value:f}}const sea=this.track.sea;U.uSea.value.set(...(sea?[sea[0],sea[1],sea[2],sea[3]]:[0,0,1e6,0]));this.mat=groundMaterial(this.gu,Q);this.matFar=groundMaterial({...this.gu,uFar:{value:1}},Q);
     this.buildTerrain();this.buildFar();this.buildWater(wn);this.buildSky();
     this.shadowH=new Float32Array(n*n);const st=new THREE.DataTexture(new Uint16Array(n*n),n,n,THREE.RedFormat,THREE.HalfFloatType);st.magFilter=st.minFilter=THREE.LinearFilter;U.uShadowH.value=st}
+  /** The ground has the most expensive shader and most of it is hidden by the city, the road and the trees, so it is drawn after them. */
   buildTerrain(){const S=16,cs=WORLD/S,H=this.H;this.cs=cs;const LV=[64,32,16,8];
     const idx=LV.map(k=>{const a=[],w=k+3;for(let j=0;j<k+2;j++)for(let i=0;i<k+2;i++){const p=j*w+i;a.push(p,p+w,p+1,p+1,p+w,p+w+1)}return new THREE.BufferAttribute(new Uint16Array(a),1)});
-    for(let cj=0;cj<S;cj++)for(let ci=0;ci<S;ci++){const x0=ci*cs-WORLD/2,z0=cj*cs-WORLD/2;const ch={x:x0+cs/2,z:z0+cs/2,lod:-1,mesh:[],min:1e9,max:-1e9};
-      ch.build=l=>{const k=LV[l],w=k+3,P=new Float32Array(w*w*3),st=cs/k;let mn=1e9,mx=-1e9;for(let j=0;j<w;j++)for(let i=0;i<w;i++){const a=clamp(i-1,0,k),b=clamp(j-1,0,k),sk=i==0||j==0||i==w-1||j==w-1,x=x0+a*st,z=z0+b*st;let y=HN(H,x,z);if(!sk){mn=Math.min(mn,y);mx=Math.max(mx,y)}else y-=l?6+l*4:3;const o=(j*w+i)*3;P[o]=x;P[o+1]=y;P[o+2]=z}
-        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));const N=new Int8Array(w*w*3);for(let i=0;i<w*w;i++)N[i*3+1]=127;g.setAttribute('normal',new THREE.BufferAttribute(N,3,true));g.setIndex(idx[l]);const cy=(mn+mx)/2;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(ch.x,cy,ch.z),Math.hypot(cs*.71,(mx-mn)/2+8));
-        const m=new THREE.Mesh(g,this.mat);m.receiveShadow=true;m.visible=false;m.matrixAutoUpdate=false;m.layers.enable(LAYER_REFLECT);ch.under=mx<-1.5;this.group.add(m);return ch.mesh[l]=m};
-      this.chunks.push(ch)}}
+    // `lv` is the detail level and `n` the number of cells along one side: 1, or 2 and 4 for the larger pieces used far away
+    const build=(x0,z0,n,l)=>{const k=LV[l]*n,w=k+3,P=new Float32Array(w*w*3),st=cs*n/k;let mn=1e9,mx=-1e9;for(let j=0;j<w;j++)for(let i=0;i<w;i++){const a=clamp(i-1,0,k),b=clamp(j-1,0,k),sk=i==0||j==0||i==w-1||j==w-1,x=x0+a*st,z=z0+b*st;let y=HN(H,x,z);if(!sk){mn=Math.min(mn,y);mx=Math.max(mx,y)}else y-=l?6+l*4:3;const o=(j*w+i)*3;P[o]=x;P[o+1]=y;P[o+2]=z}
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));const N=new Int8Array(w*w*3);for(let i=0;i<w*w;i++)N[i*3+1]=127;g.setAttribute('normal',new THREE.BufferAttribute(N,3,true));g.setIndex(idx[LV.indexOf(k)]);const cy=(mn+mx)/2,h=cs*n/2;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(x0+h,cy,z0+h),Math.hypot(cs*n*.71,(mx-mn)/2+8));
+        const m=new THREE.Mesh(g,this.mat);m.receiveShadow=true;m.visible=false;m.matrixAutoUpdate=false;m.layers.enable(LAYER_REFLECT);m.under=mx<-1.5;m.renderOrder=1;this.group.add(m);return m};
+    for(let cj=0;cj<S;cj++)for(let ci=0;ci<S;ci++){const x0=ci*cs-WORLD/2,z0=cj*cs-WORLD/2;this.chunks.push({x:x0+cs/2,z:z0+cs/2,lod:-1,mesh:[],build(l){return this.mesh[l]=build(x0,z0,1,l)}})}
+    // groups of 4 x 4 and 2 x 2 cells: when all cells of a group want the same low detail, one mesh draws them all, with the same surface
+    const at=(i,j)=>this.chunks[j*S+i],grp=(i,j,n)=>{const kids=[],x0=i*cs-WORLD/2,z0=j*cs-WORLD/2;if(n==2)for(let b=0;b<2;b++)for(let a=0;a<2;a++)kids.push(at(i+a,j+b));else for(let b=0;b<2;b++)for(let a=0;a<2;a++)kids.push(grp(i+a*n/2,j+b*n/2,n/2));return{kids,n,lod:-1,mesh:[],build(l){return this.mesh[l]=build(x0,z0,n,l)}}};
+    this.tree=[];for(let j=0;j<S;j+=4)for(let i=0;i<S;i+=4)this.tree.push(grp(i,j,4))}
   buildFar(){const H=this.H,rings=[];let r=WORLD/2*.985;const RN=54,A=this.Q.det?360:200;const P=[],I=[];
     const sq=(a,R)=>{const c=Math.cos(a),s=Math.sin(a),k=1/Math.max(Math.abs(c),Math.abs(s)),t=clamp((R-1536)/2600);const q=lerp(k,1.0+.12*(1-t),t);return[c*q*R,s*q*R]};
     for(let i=0;i<=RN;i++){const R=r*Math.pow(17800/r,Math.pow(i/RN,1.05));rings.push(R)}
     for(let i=0;i<=RN;i++)for(let j=0;j<=A;j++){const[x,z]=sq(j/A*Math.PI*2,rings[i]);const inn=Math.max(Math.abs(x),Math.abs(z))<WORLD/2;let y=inn?HN(H,x,z)-2.5:lerp(HN(H,clamp(x,-1535,1535),clamp(z,-1535,1535)),FN(H,x,z),sstep(1536,2300,Math.max(Math.abs(x),Math.abs(z))));P.push(x,Math.max(y,-30),z)}
     for(let i=0;i<RN;i++)for(let j=0;j<A;j++){const p=i*(A+1)+j,q=p+A+1;I.push(p,p+1,q,p+1,q+1,q)}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,this.matFar);m.frustumCulled=false;m.layers.enable(LAYER_REFLECT);m.receiveShadow=true;m.matrixAutoUpdate=false;this.group.add(m);this.farMesh=m}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,this.matFar);m.frustumCulled=false;m.layers.enable(LAYER_REFLECT);m.receiveShadow=true;m.matrixAutoUpdate=false;m.renderOrder=2;this.group.add(m);this.farMesh=m}
   buildWater(wn){const sea=this.track.sea;const g=new THREE.CircleGeometry(sea?sea[2]:17500,64);g.rotateX(-Math.PI/2);
     const m=new THREE.ShaderMaterial({defines:this.Q.mirror?{MIRROR:1}:{},uniforms:{...U,uGA:this.gu.uGA,uWN:{value:wn},uDeep:{value:new THREE.Color(.006,.030,.036)},uShal:{value:new THREE.Color(.035,.105,.085)}},vertexShader:/*glsl*/`varying vec3 vWP;void main(){vWP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWP,1.);}`,
       fragmentShader:/*glsl*/`varying vec3 vWP;precision highp sampler2DArray;uniform sampler2DArray uGA;uniform sampler2D uMirror;uniform mat4 uMirrorM;uniform float uMirrorOn;uniform sampler2D uWN;uniform vec3 uDeep,uShal;${COMMON}${TERRAIN_GLSL}${SSR_GLSL}
@@ -173,5 +179,11 @@ export class World{
     const xm=Math.abs(dx)>=Math.abs(dz);const out=U.uShadowH.value.image.data;const hf=THREE.DataUtils.toHalfFloat;
     for(let a=0;a<n;a++){const p=xm?(dx>0?n-1-a:a):(dz>0?n-1-a:a);for(let b=0;b<n;b++){const i=xm?p:b,j=xm?b:p;let s=-70;const u=i+dx,v=j+dz;if(u>=0&&v>=0&&u<=n-1&&v<=n-1){const i0=Math.floor(u),j0=Math.floor(v),fu=u-i0,fv=v-j0;let s0,h0,k0=j0*n+i0;if(xm){const k1=Math.min(j0+1,n-1)*n+i0;s0=S[k0]*(1-fv)+S[k1]*fv;h0=D[k0*4]*(1-fv)+D[k1*4]*fv}else{const k1=j0*n+Math.min(i0+1,n-1);s0=S[k0]*(1-fu)+S[k1]*fu;h0=D[k0*4]*(1-fu)+D[k1*4]*fu}s=Math.max(s0,h0)-drop}S[j*n+i]=s}}
     for(let i=0;i<n*n;i++)out[i]=hf(Math.max(-70,S[i]));U.uShadowH.value.needsUpdate=true}
-  update(cam){const k=this.Q.name=='low'?.6:this.Q.name=='medium'?.85:1.15;for(const c of this.chunks){const d=Math.max(0,Math.hypot(c.x-cam.x,c.z-cam.z)-this.cs*.6),l=d<150*k?0:d<430*k?1:d<1000*k?2:3;if(l!=c.lod){if(c.lod>=0)c.mesh[c.lod].visible=false;const m=c.mesh[l]??c.build(l);m.visible=!c.under;c.lod=l}}if(!this.track.sea)this.water.position.set(cam.x,0,cam.z)}
+  update(cam){const k=this.Q.name=='low'?.6:this.Q.name=='medium'?.85:1.15;let ch=false;for(const c of this.chunks){const d=Math.max(0,Math.hypot(c.x-cam.x,c.z-cam.z)-this.cs*.6),l=d<150*k?0:d<430*k?1:d<1000*k?2:3;if(l!=c.lod){c.lod=l;ch=true}}if(ch)this.arrange();if(this.refl&&this.Q.cube&&(this.rt=(this.rt??0)+1)%20==1)this.cullReflections(cam);if(!this.track.sea)this.water.position.set(cam.x,0,cam.z)}
+  /** Static things on the road and in the city are seen in the car paint. Around the city circuit, which has no lake that mirrors them, those more than 380 m away are left out: they would be smaller than a pixel there. */
+  reflect(m){m.layers.enable(LAYER_REFLECT);if(!this.track.sea)(this.refl??=[]).push(m)}
+  cullReflections(cam){const c=this._rc??=new THREE.Vector3();for(const m of this.refl){const s=m.isInstancedMesh?m.boundingSphere:m.geometry.boundingSphere;if(!s)continue;c.copy(s.center);if(c.distanceTo(cam)-s.radius<380)m.layers.enable(LAYER_REFLECT);else m.layers.disable(LAYER_REFLECT)}}
+  /** Shows the largest piece that covers cells of one low detail level, and single cells near the camera. Runs only when a cell changes its level. */
+  arrange(){for(const m of this.shown??[])m.visible=false;const out=this.shown=[];const lv=g=>{if(!g.kids)return g.lod;let l=lv(g.kids[0]);for(let i=1;i<4;i++)if(lv(g.kids[i])!=l)l=-1;return g.lod=l};
+    const put=g=>{if(g.kids&&g.lod<(g.n>2?2:1)){g.kids.forEach(put);return}const m=g.mesh[g.lod]??g.build(g.lod);if(!m.under){m.visible=true;out.push(m)}};for(const g of this.tree){lv(g);put(g)}}
 }
