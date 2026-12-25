@@ -18,7 +18,14 @@ export class Planner{
     const skip=new Set([this.st.group,this.st.world?.group]);for(const root of this.st.scene.children)if(!skip.has(root)&&!root.isLight)root.traverse(o=>{if(!o.isMesh||o.geometry.getAttribute('position')?.count>6e5||o.isBatchedMesh)return;const p=o.geometry.getAttribute('position');if(!p||o.geometry.isInstancedBufferGeometry)return;
       if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);v.setFromMatrixPosition(m);mark(v.x,v.z,.45)}return}
       const id=!o.matrixWorld.equals(new THREE.Matrix4());for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);if(id)v.applyMatrix4(o.matrixWorld);if(!near.has(key(v.x,v.z)))continue;const h=v.y-this.g(v.x,v.z);if(h>.12&&h<2.3)mark(v.x,v.z,0)}});
-    for(const p of t.city?.palms??[])mark(p[0],p[1],.35)}
+    for(const p of t.city?.palms??[])mark(p[0],p[1],.35);
+    // signs, poles and stands have triangles that pass through standing height without a vertex there: sample them
+    const solid=this.solid=new Set(),q=[[0,0,0],[0,0,0],[0,0,0]];this.st.signs?.group.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;const p=o.geometry.getAttribute('position'),I=o.geometry.index,n=I?I.count:p.count;
+      for(let i=0;i<n;i+=3){for(let k=0;k<3;k++){const j=I?I.getX(i+k):i+k;q[k][0]=p.getX(j);q[k][1]=p.getY(j);q[k][2]=p.getZ(j)}const g=this.g(q[0][0],q[0][2])+.15,[A,B,C]=q;if(Math.max(A[1],B[1],C[1])<g||Math.min(A[1],B[1],C[1])>g+2)continue;
+        const M=Math.min(60,Math.ceil(Math.max(Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]),Math.hypot(A[0]-C[0],A[1]-C[1],A[2]-C[2]),Math.hypot(C[0]-B[0],C[1]-B[1],C[2]-B[2]))/.5));
+        for(let u=0;u<=M;u++)for(let v=0;v<=M-u;v++){const a=u/M,b=v/M,c=1-a-b,y=A[1]*c+B[1]*a+C[1]*b;if(y<g||y>g+2)continue;const x=A[0]*c+B[0]*a+C[0]*b,z=A[2]*c+B[2]*a+C[2]*b,k=Math.round(x)*8192+Math.round(z);mark(x,z,.12);solid.add(k)}}})}
+  /** Is there anything of the signs part within about a metre and a half? */
+  hit(x,z){for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(this.solid.has((Math.round(x)+a)*8192+Math.round(z)+b))return true;return false}
   async trees(){const T=await loadJSON(mapFile('trees.json')),R=Array.isArray(T[0][0])?T.flat():T;for(const a of R)this.mark(a[0]/20,a[1]/20,.8);this.treeAt=R}
   /** Is the strip from lat a to b free and level along s0..s1? */
   free(d,s0,s1,a,b,slope=.36,drop=1.7){const t=this.t,k=d<0?0:1;for(const[u,v]of this.busy[k])if(s1>u-1&&s0<v+1)return false;const i0=Math.floor(s0/t.ds),i1=Math.ceil(s1/t.ds);for(let i=i0;i<=i1;i++){const j=wrap(i,this.N);for(let q=Math.max(0,Math.floor((a-9.8)*2));q<Math.min(12,Math.ceil((b-9.8)*2));q++)if(this.occ[k][j*12+q])return false;
@@ -119,7 +126,7 @@ export class Planner{
       else near(s,4,(q,d)=>{const p=this.at(q+2,d,11.3),y=d>0?p.yaw:p.yaw+Math.PI,k=r()<.6?'bikeBananas':'bikeJerry';this.thing(k,p,y,{s:q,a:CL('#15171a','#1c3f7c')[r()*2|0],w:.3,l:.6,r:1.6,tilt:1});const e={x:p.x+Math.cos(y)*.46,z:p.z-Math.sin(y)*.46};e.y=this.g(e.x,e.z);this.who({...this.folk('man'),clip:'talk'},e,y,q);const w=this.at(q+3.6,d,11.6);this.who({...this.folk(),clip:'fold'},w,this.face(w,d,1.4*d),q)})}
     // cattle and goats on the grass, tea pickers in the fields, well away from the road
     const M=this.st.world?.H?.mask;if(M)this.mask=(x,z)=>{const i=clamp((x/3072+.5)*M.w|0,0,M.w-1),j=clamp((z/3072+.5)*M.h|0,0,M.h-1),o=(j*M.w+i)*4;return{tea:M.data[o]/255,water:this.g(x,z)<1.2}};this.fields()}
-  fields(){const r=this.r,t=this.t,S=this.treeAt,cell=new Map(),k=(x,z)=>Math.floor(x/8)*4096+Math.floor(z/8);for(const a of S){const q=k(a[0]/20,a[1]/20);(cell.get(q)??cell.set(q,[]).get(q)).push(a)}const clear=(x,z,m)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const a of cell.get(k(x+i*8,z+j*8))??[])if(Math.hypot(a[0]/20-x,a[1]/20-z)<m)return false;return true};
+  fields(){const r=this.r,t=this.t,S=this.treeAt,cell=new Map(),k=(x,z)=>Math.floor(x/8)*4096+Math.floor(z/8);for(const a of S){const q=k(a[0]/20,a[1]/20);(cell.get(q)??cell.set(q,[]).get(q)).push(a)}const clear=(x,z,m)=>{if(this.hit(x,z))return false;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const a of cell.get(k(x+i*8,z+j*8))??[])if(Math.hypot(a[0]/20-x,a[1]/20-z)<m)return false;return true};
     const road=(x,z)=>{const l=t.locate(x,z,-1);return Math.hypot(x-t.x[l.i],z-t.z[l.i])},flat=(x,z)=>Math.hypot(this.g(x+1.5,z)-this.g(x-1.5,z),this.g(x,z+1.5)-this.g(x,z-1.5))/3,sea=-1e9;let cows=0,teas=0;const mask=this.mask;
     // tea pickers: small groups between the rows where the plantations come close to the road
     const seen=(p,y,l)=>{const a=t.pose(p.s0,0,{});for(let u=.22;u<.97;u+=.06)if(this.g(a.x+(p.x-a.x)*u,a.z+(p.z-a.z)*u)>a.y+1.6+(y+.7-a.y-1.6)*u)return false;return true};
