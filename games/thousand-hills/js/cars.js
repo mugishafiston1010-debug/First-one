@@ -71,7 +71,7 @@ if(id==5){col=mix(ACC[car]*.22,vec3(.05,.012,.008),car==0?1.:.35);float g=textur
 else if(id==11||id==2){float g=texture2D(uNoise,pp*22.).b;normal=bump(normal,g*.00035*smoothstep(2.5,.6,dist));rg+=.08*(n2-.5);}
 else if(id==4||id==10||id==19){float g=h12(floor(pp*900.));col*=.75+.5*mix(.5,g,smoothstep(.0022,.0007,px));float r=pow(1.-nv,3.);col+=vec3(.020,.020,.022)*r;}
 else if(id==8){vec3 vl=w2c(normalize(vWP-cameraPosition));vec2 q=vP.xy,vd=vl.xy/max(abs(vl.z),.25);if(abs(nl.x)>.6){q=vP.zy;vd=vl.zy/max(abs(vl.x),.25);}float s=.024,a=hexd(q/s)*s,b=hexd((q+vd*.007)/s)*s,c=hexd((q+vd*.014)/s)*s;float f=max(px,1e-5),top=clamp((.0024-a)/f+.5,0.,1.),wall=max(clamp((.0024-b)/f+.5,0.,1.),clamp((.0024-c)/f+.5,0.,1.));float far=smoothstep(.003,.008,px);top=mix(top,.22,far);wall=mix(wall,.35,far);col=mix(mix(vec3(.0012),vec3(.006),wall),vec3(.024),top);ao1*=mix(mix(.10,.45,wall),1.,top);met=.4*top;rg=.42;}
-else if(id==20){vec2 q=pp/.0045;vec2 i=floor(q);float t=mod(i.x+i.y,4.)<2.?1.:0.;vec2 f=fract(q)-.5;float k=smoothstep(.0035,.0009,px);col=mix(vec3(.019),mix(vec3(.010),vec3(.034),t),k);normal=normalize(normal+(t>.5?vx*f.x:vy*f.y)*.55*k);rg=.24;}
+else if(id==20){vec2 q=pp/.0045;vec2 i=floor(q);float t=mod(i.x+i.y,4.)<2.?1.:0.;vec2 f=fract(q)-.5;float k=smoothstep(.0035,.0009,px);col=mix(vec3(.019),mix(vec3(.010),vec3(.034),t),k);normal=normalize(normal+(t>.5?vx*f.x:vy*f.y)*.40*k);rg=.26;}
 else if(id==9){float d=clamp((vP.z+1.90)*8.,0.,1.);col=mix(col,mix(vec3(.30,.20,.10),vec3(.12,.14,.30),smoothstep(.25,.6,d)),smoothstep(.04,.3,d)*.8);rg=mix(.24,.5,d)+.1*n2;if(nl.z>.2||length(vec2((abs(vP.x)-.155)/1.25,(vP.y-.70)/.92))<.049){col*=.25;rg=.8;}}
 else if(id==12){vec3 t=texture2D(uDash,vU).rgb;glow=t*t*(uNight>.3?.55:2.6);}
 else if(id==13||id==14){float c=vS.x;vec2 q=vec2(vU.x,vU.y);vec2 u=vec2(mod(c,2.)*.5+q.x*.5,(floor(c*.5)+q.y)*.1075);vec2 e=vec2(0.,.0011);float t=texture2D(uSign,u).r,h=texture2D(uSign,u+e).r-texture2D(uSign,u-e).r;col=mix(pl.rgb,vec3(.012),t);if(id==14)glow=pl.rgb*(1.-t)*vF.y*.05*smoothstep(-.1,.5,1.-abs(q.x-.5));else col=mix(col,col*.8,.0);normal=normalize(normal+c2v(vec3(0.,1.,0.))*h*.35*smoothstep(4.5,1.5,dist));}
@@ -86,6 +86,7 @@ else if(id==32)glow=vec3(1.,.028,.012)*(.55+vF.y*2.4+vF.x*13.);
 else if(id==35)glow=vec3(1.,.028,.012)*(.06+vF.y*.5+vF.x*14.);
 else if(id==33)glow=vec3(1.,.34,.02)*(.10+vF.y*.3+vF.w*12.);
 else if(id==34)glow=vec3(1.)*vF.y*2.;
+if(vP.z<-.8&&id>31&&id<36&&w2c(vWP-cameraPosition).z<0.){glow=vec3(0.);col=vec3(.01);} // tail lamps are solid from behind the glass
 #ifdef CAR_WHEEL
 float rr=length(vP.yz),an=atan(vP.z,vP.y);vec3 rad=vec3(0.,vP.yz/max(rr,.01));
 if(id==40){float s=vS.x;vec3 rc=RIMC[car];col=rc*rc*1.1+rc*.12;met=.9;rg=car==2||car==4?.32:.26;float f=smoothstep(.90,.925,nl.x);if((car==0||car==4)&&rr>.07){col=mix(vec3(.030,.031,.034),vec3(.52,.53,.55),f);rg=mix(.35,.22,f);float g=texture2D(uNoise,vec2(rr*26.,.3)).b-.5;normal=normalize(normal+c2v(rad)*g*.10*f*smoothstep(.004,.001,px));}col=mix(col,vec3(.030,.017,.010),clamp(.18+.5*n1-.25+.5*smoothstep(.16,.06,rr),0.,1.)*.55*vS.w);}
@@ -98,7 +99,12 @@ else if(id==45){vec2 u=vec2(1.-fract(vU.x*2.),.336+(1.-vU.y)*.106);float t=textu
 ao1*=mix(.25,1.,smoothstep(-.004,.13,vH));if((id==44||id==45)&&uWet>0.){col*=.6;rg=mix(rg,.22,.75);}
 #endif
 diffuseColor.rgb=col;metalnessFactor=met;roughnessFactor=rg;
-if(id==4||id==5||id==10||id==11||(id>14&&id<20)){ao1*=.62;env1=.22;} // lit through tinted glass, and what it mirrors is the cabin itself
+#ifdef CAR_CABIN
+ao1*=.85;env1=.24;
+#else
+if(id==4||id==5||id==10||id==11){ao1*=.80;env1=.22;}
+#endif
+ // lit through tinted glass, and what it mirrors is the cabin itself
 #endif
 #ifndef CAR_WHEEL
 if(id<4||id==8||id==20){ // road dust: low on the body, behind the wheels and on the tail
@@ -107,7 +113,7 @@ if(id<4||id==8||id==20){ // road dust: low on the body, behind the wheels and on
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.170,.090,.050)*(.8+.4*n2),a);metalnessFactor*=1.-a;roughnessFactor=mix(roughnessFactor,.92,a);coat*=1.-a*.92;}
 #endif
 #ifdef CAR_HQ
-if(uWet>.5&&(id<3||id==17||id==13||id==14||id==20)&&dist<11.){float side=smoothstep(.75,.35,nl.y);vec3 d=drops(pp+vec2(0.),side>.5?.013:.015,px,side>.5?vec2(1.,1.7):vec2(1.));vec2 q=pp;float rn=0.;if(side>.5){vec2 g=vec2(q.x/.020,q.y*2.3+uTime*.25);float h=h12(vec2(floor(g.x),3.));float o=(fract(g.x)-.5-.25*sin(q.y*40.+h*9.))*2.;rn=step(.62,h)*smoothstep(.35,.0,abs(o))*smoothstep(.0,.25,fract(g.y+h*7.))*smoothstep(1.,.6,fract(g.y+h*7.))*smoothstep(.008,.003,px);d.x+=o*1.4*rn;d.z=max(d.z,rn);}
+if(uWet>.5&&(id<3||id==17||id==13||id==14||id==20)&&dist<11.){float side=smoothstep(.75,.35,nl.y);vec3 d=drops(pp,side>.5?.017:.021,px,side>.5?vec2(1.,1.7):vec2(1.));vec2 q=pp;float rn=0.;if(side>.5){vec2 g=vec2(q.x/.020,q.y*2.3+uTime*.25);float h=h12(vec2(floor(g.x),3.));float o=(fract(g.x)-.5-.25*sin(q.y*40.+h*9.))*2.;rn=step(.62,h)*smoothstep(.35,.0,abs(o))*smoothstep(.0,.25,fract(g.y+h*7.))*smoothstep(1.,.6,fract(g.y+h*7.))*smoothstep(.008,.003,px);d.x+=o*1.4*rn;d.z=max(d.z,rn);}
  vec3 dn=(vx*d.x+vy*d.y);
 #ifdef CAR_PAINT
  clearcoatNormal=normalize(clearcoatNormal+dn*.8);
@@ -173,7 +179,7 @@ if(vI.x>50.5&&vI.x<51.5){al=.03;}else if(vI.x>51.5){al=.30;tint=vec3(.055,.0015,
 else{vec2 q=pp/.0075;float d=length(fract(q+vec2(step(1.,mod(q.y,2.))*.5,0.))-.5);float b=smoothstep(.016,.0145,gap)+(1.-smoothstep(.0145,.0215,gap))*0.+step(gap,.0215)*smoothstep(.5,.35,d*mix(.8,2.2,smoothstep(.0155,.0215,gap)));al=mix(al,1.,clamp(b,0.,1.)*smoothstep(.012,.005,px)*.96);}
 float dust=vS.w*(1.-uWet)*.10*(.4+n(vP));al=mix(al,1.,dust*.6);tint=mix(tint,vec3(.16,.09,.055),dust);diffuseColor=vec4(tint,al);
 #ifdef CAR_HQ
-if(uWet>.5&&length(vViewPosition)<11.){float side=smoothstep(.75,.35,nl.y);vec3 d=drops(pp,side>.5?.013:.016,px,side>.5?vec2(1.,1.7):vec2(1.,1.4));normal=normalize(normal+(c2v(ax)*d.x+c2v(ay)*d.y)*.8);diffuseColor.a=min(1.,diffuseColor.a+d.z*.10);}
+if(uWet>.5&&length(vViewPosition)<11.){float side=smoothstep(.75,.35,nl.y);vec3 d=drops(pp,side>.5?.017:.023,px,side>.5?vec2(1.,1.7):vec2(1.,1.4));normal=normalize(normal+(c2v(ax)*d.x+c2v(ay)*d.y)*.8);diffuseColor.a=min(1.,diffuseColor.a+d.z*.10);}
 #endif
 }`],['emissivemap_fragment','totalEmissiveRadiance+=glow;'],['aomap_fragment','reflectedLight.indirectSpecular*=smoothstep(0.,.6,ao1);']]});
   const b=m.onBeforeCompile;m.onBeforeCompile=s=>{b(s);s.fragmentShader=s.fragmentShader.replace('#include <envmap_physical_pars_fragment>',THREE.ShaderChunk.envmap_physical_pars_fragment.replace(ENV_RE,IBL)).replace('void main() {','float n(vec3 p){return texture2D(uNoise,p.zy*.9+p.x*.37).g;}\nvoid main() {').replace('#include <opaque_fragment>','{vec3 sp=reflectedLight.directSpecular+reflectedLight.indirectSpecular;float al=clamp(diffuseColor.a+dot(sp,vec3(.33))*.8,0.,1.);outgoingLight=(totalDiffuse*diffuseColor.a+sp+totalEmissiveRadiance)/max(al,.01);diffuseColor.a=al;}\n#include <opaque_fragment>')};return m}
@@ -192,7 +198,8 @@ export class Fleet{
     const mats=this.mats={paint:carMat({color:0xffffff,metalness:.6,roughness:.4,clearcoat:1,clearcoatRoughness:.015},'paint',u,hq),trim:carMat({color:0xffffff},'trim',u,hq),cabin:carMat({color:0xffffff},'cabin',u,hq),wheel:carMat({color:0xffffff},'wheel',u,hq),glass:glassMat(u,hq)};
     const hidden=new THREE.ShaderMaterial({colorWrite:false,depthWrite:false,vertexShader:'void main(){gl_Position=vec4(2.,2.,2.,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(0.);}'}),depth=new THREE.MeshDepthMaterial({side:THREE.DoubleSide});
     this.col=new Float32Array(n*3).fill(.5);this.kind=[0,1,2,1,0,2];this.dust=[.55,.8,.65,.9,.7,.85];this.parts=[];const dyn=(k,s)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(k*s),s);a.setUsage(THREE.DynamicDrawUsage);return a};
-    for(const p of parts){const g=new THREE.BufferGeometry(),w=p.name=='wheel',cap=w?n*2:n;g.setAttribute('position',new THREE.BufferAttribute(p.P,3));g.setAttribute('normal',new THREE.BufferAttribute(p.N,3));g.setIndex(new THREE.BufferAttribute(p.I,1));
+    for(const p of parts){const g=new THREE.BufferGeometry(),w=p.name=='wheel',cap=w?n*2:n;if(p.name=='shadow')for(let i=0;i<p.P.length;i++)p.P[i]-=p.N[i]*.07; // sits inside the skin, so the car does not speckle itself
+      g.setAttribute('position',new THREE.BufferAttribute(p.P,3));g.setAttribute('normal',new THREE.BufferAttribute(p.N,3));g.setIndex(new THREE.BufferAttribute(p.I,1));
       const caster=p.name=='shadow'||w&&p.lod==2&&p.kind==0;if(p.name!='shadow'){g.setAttribute('uv',new THREE.BufferAttribute(p.uv,2));g.setAttribute('aM',new THREE.BufferAttribute(p.M,4));if(p.name=='cabin')g.setAttribute('aB',new THREE.BufferAttribute(p.B??new Uint8Array(p.n*4),4,true));
         const F=dyn(cap,4),S=dyn(cap,4),C=p.name=='paint'?dyn(cap,3):null;g.setAttribute('aF',F);g.setAttribute('aS',S);if(C)g.setAttribute('aC',C);const im=new THREE.InstancedMesh(g,mats[p.name],cap);im.frustumCulled=false;im.receiveShadow=true;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.count=0;if(p.name=='glass')im.renderOrder=8;this.group.add(im);this.parts.push({im,F,S,C,w,name:p.name,kind:p.kind,right:p.right,lod:p.lod})}
       if(caster){const s=new THREE.InstancedMesh(g,hidden,cap);s.instanceMatrix.setUsage(THREE.DynamicDrawUsage);s.castShadow=true;s.frustumCulled=false;s.count=0;s.customDepthMaterial=depth;this.group.add(s);this.parts.push({im:s,w,name:'caster',right:p.right,lod:-1})}}

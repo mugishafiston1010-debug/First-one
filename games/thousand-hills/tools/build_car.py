@@ -102,7 +102,7 @@ def groove(M,P,ax,k,side):G.append((ln(P),ax,k,side))
 def laid(P_,g):
     """Drop a drawn line onto the skin: the outermost painted texel under each of its points."""
     q,ax,k,side=g;T=P_[side(P_)];_,i=cKDTree(T[:,ax]).query(q,k=6);w=np.zeros((len(q),3));w[:,ax]=q;h=T[i][:,:,k];w[:,k]=h[np.arange(len(q)),abs(h).argmax(1)];return w
-H=body['BodyHood'];groove(H,[(.392,.592),(.30,.566),(.15,.552),(0,.548)],XY,2,lambda v:v[:,2]>2);groove(H,[(1.0,.742),(1.04,.752),(1.09,.752)],XY,2,lambda v:v[:,2]>1.6)
+H=body['BodyHood'];groove(H,[(.392,.592),(.30,.566),(.15,.552),(0,.548)],XY,2,lambda v:v[:,2]>2)
 R0=body['BodyRearPanelsColor1'];groove(R0,[(1.03,.74),(1.07,.745),(1.115,.74)],XY,2,lambda v:v[:,2]<-1.3);groove(R0,[(0,.872),(.55,.872),(.80,.885),(.93,.93)],XY,2,lambda v:v[:,2]<-1.4)
 a=np.linspace(0,2*np.pi,60);groove(R0,np.c_[-1.08+.062*np.cos(a),.875+.045*np.sin(a)],[2,1],0,lambda v:v[:,0]>.95)
 say('body',sum(len(m.F) for m in body.values()),'new',sum(len(m.F) for m in new))
@@ -141,14 +141,14 @@ rims=[split(rim(k)) for k in range(3)];say('wheels',[len(r.F) for r in rims],len
 # ---------------------------------------------------------------- steering wheel and driver (bones: steering wheel, upper arm, forearm, head)
 C=np.array([0,.643,.93]);U_=np.array([0,.929,.369]);U_/=np.linalg.norm(U_);Nw=np.array([0,U_[2],-U_[1]]);WR=np.stack([[1,0,0],U_,Nw],1)
 def wheelf(p):
-    r=np.hypot(p[:,0],p[:,1]);o=smax(r-.168,-(p[:,1]+.126),.035);g=.0135+.003*np.exp(-((abs(p[:,1]-.02)-.0)/.055)**2);ring=np.hypot(o,p[:,2]*1.06)-g
+    r=np.hypot(p[:,0],p[:,1]);o=smax(smax(r-.168,-(p[:,1]+.126),.035),p[:,1]-.100,.030);g=.0135+.003*np.exp(-((abs(p[:,1]-.02)-.0)/.055)**2);ring=np.hypot(o,p[:,2]*1.06)-g
     q=p.copy();q[:,0]=abs(q[:,0]);sp=box(q,(.105,.012,-.008-0),(.062,.0165,.0045),.004);sp=smin(sp,box(q,(.036,-.085,-.010),(.013,.045,.0045),.004,[[.94,.34,0],[-.34,.94,0],[0,0,1]]),.010);hub=box(q,(0,-.002,-.012),(.066,.044,.013),.012);d=smin(ring,smin(sp,hub,.016),.010)
     for x,y,rr in((.045,.022,.0065),(.045,-.004,.0065),(.046,-.028,.009),(.018,.028,.005)):d=np.minimum(d,smax(np.hypot(q[:,0]-x,q[:,1]-y)-rr,abs(q[:,2]-.002)-.006,.002))
     return np.minimum(d,box(q,(.100,.045,-.040),(.040,.022,.0022),.002,[[.96,-.28,0],[.28,.96,0],[0,0,1]]))
 def wheelm(V,N):
     r=np.hypot(V[:,0],V[:,1]);x=abs(V[:,0]);b=np.zeros(len(V),bool)
     for a,y,rr in((.045,.022,.0068),(.045,-.004,.0068),(.018,.028,.0053)):b|=(np.hypot(x-a,V[:,1]-y)<rr)&(V[:,2]>.003)
-    o=smax(r-.168,-(V[:,1]+.126),.035);return np.where(b,LEDS,np.where((np.hypot(x-.046,V[:,1]+.028)<.0095)&(V[:,2]>.003)|(V[:,2]<-.028),METAL,np.where(abs(o)<.019,np.where((x<.012)&(V[:,1]>.1),LEATHER,GRIP),CARBON)))
+    o=smax(smax(r-.168,-(V[:,1]+.126),.035),V[:,1]-.100,.030);return np.where(b,LEDS,np.where((np.hypot(x-.046,V[:,1]+.028)<.0095)&(V[:,2]>.003)|(V[:,2]<-.028),METAL,np.where(abs(o)<.019,np.where((x<.010)&(V[:,1]>.075),LEATHER,GRIP),CARBON)))
 wheel=split(solid(wheelf,(-.19,-.15,-.05),(.19,.19,.02),.0026,wheelm));wheel.b[:,0]=1;wheel=wheel.xf(WR,C)
 S_=np.array([.182,.690,.375]);O_=C+U_*.018+np.array([.1665,0,0]);loc=lambda r,a,n:O_+np.array([r,0,0])+U_*a+Nw*n;H_=loc(.036,-.024,.082);L1,L2=.268,.262
 def elbow(S,H,pole=np.array([.62,-.78,.05])):
