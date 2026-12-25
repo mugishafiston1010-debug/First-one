@@ -29,26 +29,39 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .seg{display:flex;background:var(--glass);border-radius:6px;padding:3px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .seg button{flex:1;border-radius:4px;padding:0 8px;white-space:nowrap;font-size:17px}
 .seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
-#paints{display:flex;gap:8px}#paints button{width:44px;padding:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.62),transparent 34%),var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}#paints button[aria-pressed=true]{box-shadow:0 0 0 3px rgba(8,18,24,.8),0 0 0 6px #fff}
+#paints{display:flex;gap:8px;flex-wrap:wrap}#paints .lock{opacity:.55}#paints .lock::after{content:"";display:block;width:12px;height:12px;margin:auto;border-radius:50%;background:var(--sun);box-shadow:inset 0 0 0 2.5px #a77c00,0 0 0 2px rgba(0,0,0,.5)}#paints button{width:44px;padding:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.62),transparent 34%),var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}#paints button[aria-pressed=true]{box-shadow:0 0 0 3px rgba(8,18,24,.8),0 0 0 6px #fff}
 .main{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .cta{background:var(--sun);color:var(--ink);font-weight:800;font-size:27px;min-height:60px;padding:0 34px;border-radius:6px;flex:1 1 200px;transition:transform .15s}.cta:hover{transform:translateY(-2px)}
 .quiet{background:var(--glass);border-radius:6px;min-height:60px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-#pb{margin:10px 0 0;font-size:15px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
-#opts{background:rgba(8,18,24,.86);border-radius:8px;padding:14px;display:grid;gap:12px;font-size:14.5px}
+#pb{margin:0 0 12px;font-size:15px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.page{display:none}#menu[data-page=home] .page[data-page=home],#menu[data-page=career] .page[data-page=career],#menu[data-page=quick] .page[data-page=quick],#menu[data-page=garage] .page[data-page=garage],#menu[data-page=opts] .page[data-page=opts]{display:block}
+.main .quiet{flex:1 1 auto}.wide{display:grid;width:100%;text-align:left;padding:10px 22px 12px;line-height:1.1;margin-bottom:10px}.wide small{font:600 15px/1.3 Saira,sans-serif;opacity:.8}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;text-align:center;text-shadow:0 1px 8px rgba(0,0,0,.6)}.bar.left{text-align:left}.bar h2{margin:0;font:800 38px/1 "Saira Condensed",sans-serif}.bar b{display:block;font-size:19px;line-height:1.1}.bar span{font-size:14px}.arrow{width:52px;min-height:46px;font-size:28px;padding:0 0 4px;flex:none!important}
+.box{background:rgba(8,18,24,.74);border-radius:8px;padding:16px 18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}.box h2{margin:0;font-weight:800;font-size:36px;line-height:1}.box p{margin:6px 0 0;font-size:15px}.box .meta{color:var(--sun);font-weight:600;font-size:14.5px}
+.goals{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:5px;font-weight:600;font-size:15.5px}.goals li{display:flex;gap:9px;align-items:center}.goals li::before{content:"";width:20px;height:20px;flex:none;background:rgba(255,255,255,.30);clip-path:polygon(50% 0,62% 34%,98% 35%,69% 57%,79% 92%,50% 71%,21% 92%,31% 57%,2% 35%,38% 34%)}.goals li.on::before{background:var(--sun)}.goals li.no{opacity:.5}.goals li.new::before{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}.goals li span{margin-left:auto;font-variant-numeric:tabular-nums}
+#dots{display:flex;gap:4px;margin:10px 0 12px}#dots i{flex:1;height:6px;border-radius:2px;background:rgba(255,255,255,.28)}#dots i.s1{background:linear-gradient(90deg,var(--sun) 33%,rgba(255,255,255,.34) 0)}#dots i.s2{background:linear-gradient(90deg,var(--sun) 67%,rgba(255,255,255,.34) 0)}#dots i.s3{background:var(--sun)}#dots i.x{opacity:.45}#dots i.at{box-shadow:0 0 0 2px #fff}
+.seg.six{display:grid;grid-template-columns:repeat(3,1fr)}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.coins{font:700 19px/1.2 "Saira Condensed",sans-serif;color:var(--sun);margin:0 0 10px}.coins::before{content:"";display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--sun);box-shadow:inset 0 0 0 2.5px #a77c00;margin-right:7px;vertical-align:-1px}
+#parts{display:grid;gap:7px;margin:12px 0}#parts div{display:flex;align-items:center;gap:10px;background:rgba(8,18,24,.74);border-radius:6px;padding:5px 6px 5px 14px}#parts p{margin:0;flex:1;font-size:13.5px;line-height:1.25}#parts b{display:block;font-size:19px;line-height:1.15}#parts i{display:inline-block;width:16px;height:6px;border-radius:2px;background:rgba(255,255,255,.28);margin-right:3px}#parts i.on{background:var(--sun)}#parts button{background:rgba(255,255,255,.14);border-radius:5px;min-width:86px}#parts button:disabled{opacity:.45;cursor:default}
+#opts{background:rgba(8,18,24,.86);border-radius:8px;padding:14px;display:grid;gap:12px;font-size:14.5px;margin-bottom:12px;max-height:min(58vh,520px);overflow-y:auto}
 #opts p{margin:0}#opts .quiet{min-height:44px;background:rgba(255,255,255,.14)}#opts a{color:#8fd6f3}
 /* driving display */
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 14px rgba(0,0,0,.35)}
 #hud>*{position:absolute}#hud button{pointer-events:auto}
 #tl{left:calc(28px + var(--l));top:calc(20px + var(--t));display:flex;align-items:flex-start;gap:22px}
 #tl div{line-height:1}#tl .num{font-weight:800;font-size:62px;line-height:.86;display:flex;align-items:baseline;gap:3px}#tl .num small{font-size:26px;font-weight:700;opacity:.85}#tl span.k{font-size:14px;display:block;margin-bottom:4px}
-#hud[data-mode=trial] #pw{display:none}#hud[data-mode=trial] .r{display:none}#hud[data-mode=race] .q{display:none}
+#hud[data-mode=trial] #pw{display:none}
+#hud.warn #pos{color:#ff6a55}
+#live{left:calc(28px + var(--l));top:calc(98px + var(--t));margin:0;font-size:14px;gap:2px}#live li::before{width:15px;height:15px}#live li span{margin-left:4px;opacity:.85}.touch #live{display:none}
+#skill{left:0;right:0;top:calc(52px + var(--t));text-align:center;opacity:0;transition:opacity .25s}#skill.on{opacity:1}#sk-l{font:700 20px/1.1 "Saira Condensed",sans-serif;width:max-content;margin:auto}#sk-l.pop{animation:pop .3s cubic-bezier(.2,1.5,.4,1)}#sk-c{display:flex;width:max-content;margin:auto;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums}#sk-p{font-weight:800;font-size:40px;line-height:.95}#sk-m{font-weight:800;font-size:28px;line-height:1;color:var(--sun)}#sk-t{width:150px;height:4px;margin:5px auto 0;background:rgba(255,255,255,.25);border-radius:2px;overflow:hidden}#sk-t i{display:block;height:100%;background:var(--sun);transform-origin:left}#skill.bank #sk-p{color:var(--sun)}#skill.lost{color:#ff8a78}#skill.lost #sk-m,#skill.lost #sk-t,#skill.bank #sk-t{visibility:hidden}
+#ring{left:50%;top:calc(max(27%,134px) + min(14vh,95px));width:min(34vh,230px);height:min(34vh,230px);margin:calc(min(17vh,115px)*-1);border-radius:50%;border:5px solid var(--sun);opacity:0;pointer-events:none}#ring.go{animation:ring 1s linear}@keyframes ring{0%{transform:scale(2.4);opacity:0}25%{opacity:.9}100%{transform:scale(1);opacity:1}}
+#gap b{color:var(--sun);font-weight:700}#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
 #hud .mid{font-size:38px!important;font-weight:700!important;line-height:1!important}
 #tr{right:calc(24px + var(--r));top:calc(16px + var(--t));display:flex;gap:6px}#tr button{background:var(--glass);border-radius:6px;font-size:16px;text-shadow:none}
 #gap{top:calc(24px + var(--t));left:50%;transform:translateX(-50%);font-weight:600;white-space:nowrap;font-size:17px}
-#msg{left:0;right:0;top:25%;text-align:center;font:800 64px/1 "Saira Condensed",sans-serif}#msg.count{font-size:min(28vh,190px)}#msg.pop{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{from{transform:scale(1.5);opacity:0}}
+#msg{left:0;right:0;top:max(27%,134px);text-align:center;font:800 64px/1 "Saira Condensed",sans-serif}#msg.count{font-size:min(28vh,190px)}#msg.word{font-size:min(28vh,170px,21vw)}#msg small{display:block;font:600 22px/1.3 Saira,sans-serif}#msg.pop{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{from{transform:scale(1.5);opacity:0}}
 #wrong{left:50%;top:44%;transform:translateX(-50%);background:#c21a1a;padding:8px 22px;border-radius:6px;font:800 34px/1.1 "Saira Condensed";text-shadow:none;white-space:nowrap}
 #hint{left:50%;bottom:calc(26% + var(--b));transform:translateX(-50%);background:rgba(8,18,24,.8);padding:10px 18px;border-radius:6px;opacity:0;transition:opacity .4s;text-shadow:none;width:max-content;max-width:min(560px,88vw);text-align:center}#hint.on{opacity:1}
-#street{position:absolute;left:calc(206px + var(--l));bottom:calc(34px + var(--b));font:600 19px Saira,sans-serif;text-shadow:0 1px 6px rgba(0,0,0,.65)}.touch #street{left:0;right:0;text-align:center;bottom:auto;top:calc(58px + var(--t));font-size:15px}
+#street{position:absolute;left:calc(206px + var(--l));bottom:calc(34px + var(--b));font:600 19px Saira,sans-serif;text-shadow:0 1px 6px rgba(0,0,0,.65)}.touch #street{left:50%;transform:translateX(-50%);white-space:nowrap;bottom:auto;top:calc(58px + var(--t));font-size:15px}
 #map{left:calc(22px + var(--l));bottom:calc(18px + var(--b));width:176px;height:176px;-webkit-mask:radial-gradient(circle,#000 58%,transparent 71%);mask:radial-gradient(circle,#000 58%,transparent 71%)}
 #br{right:calc(30px + var(--r));bottom:calc(22px + var(--b));width:236px;text-align:right}
 #br .row{display:flex;align-items:flex-end;justify-content:flex-end;gap:12px}#spd{font:800 104px/.78 "Saira Condensed";letter-spacing:-.02em;font-variant-numeric:tabular-nums}#br .side{display:grid;justify-items:start;line-height:1;gap:5px}#gear{font:800 40px/.8 "Saira Condensed";color:var(--sun)}#br .side span{font-size:15px}
@@ -61,43 +74,69 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* dialogs */
 .dim{display:grid;place-items:center;background:rgba(5,12,16,.46)}.card{width:min(430px,100%);background:rgba(9,20,26,.86);border-radius:10px;padding:26px 28px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);max-height:100%;overflow:auto}
 .card h2{margin:0 0 16px;font-weight:800;font-size:46px;line-height:.95}.stack{display:grid;gap:8px}.stack .quiet{min-height:50px;background:rgba(255,255,255,.13)}
-#result{display:grid;align-items:center;justify-items:start;background:linear-gradient(90deg,rgba(5,12,16,.62),transparent 62%)}#rs{list-style:none;margin:0 0 14px;padding:0}#rs li{display:grid;grid-template-columns:26px 1fr auto;gap:8px;padding:7px 10px;border-radius:5px;font:700 20px/1.2 "Saira Condensed";font-variant-numeric:tabular-nums}#rs .me{background:var(--sun);color:var(--ink)}.sum{display:flex;gap:26px;margin:0 0 18px;font-size:14px}.sum b{display:block;font-size:26px;line-height:1.1}
+#result{display:grid;align-items:center;justify-items:start;background:linear-gradient(90deg,rgba(5,12,16,.62),transparent 62%)}#rs{list-style:none;margin:0 0 14px;padding:0}#rs li{display:grid;grid-template-columns:26px 1fr auto;gap:8px;padding:7px 10px;border-radius:5px;font:700 20px/1.2 "Saira Condensed";font-variant-numeric:tabular-nums}#rs .me{background:var(--sun);color:var(--ink)}#rs{padding:0}#rs:empty{display:none}#rg{margin:0 0 12px}#rn{margin:0 0 6px}#rn:empty,#rc:empty{display:none}.sum{display:flex;flex-wrap:wrap;gap:8px 26px;margin:0 0 14px;font-size:14px}.sum b{display:block;font-size:26px;line-height:1.1}
 /* loader */
 #loader{position:fixed;inset:0;background:#0d1a20;display:grid;place-content:center;justify-items:center;gap:20px;transition:opacity .6s;text-align:center;padding:24px;z-index:5}#loader.off{opacity:0;pointer-events:none}#loader svg{width:min(78vw,520px);display:block}#loader h1{margin:0;font-weight:800;font-size:clamp(44px,9vw,76px);line-height:.9}#bar{width:min(70vw,360px);height:6px;background:rgba(255,255,255,.18);border-radius:3px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--sun)}#tip{margin:0;max-width:42ch}
 @media(max-height:620px){#menu header p{display:none}#menu h1{font-size:38px}#menu h1 br{display:none}#pb{display:none}#menu{grid-template-columns:minmax(0,420px)}.main{flex-wrap:nowrap}.cta{flex:1 1 auto;padding:0 18px}#result .card{width:min(680px,100%);padding:18px 22px}.cols{display:grid;grid-template-columns:1.15fr 1fr;gap:22px}#rs{margin:0}.sum{margin-bottom:8px}#rn{margin-bottom:8px!important}#pause .card{padding:16px 22px}.stack .quiet{min-height:44px}.set{gap:7px;margin:8px 0}.set .lab{display:none}.seg button,.quiet,.cta{min-height:42px}#paints button{min-height:40px;width:40px}.cta{font-size:22px}.screen{padding-top:calc(14px + var(--t));padding-bottom:calc(12px + var(--b))}#tl .num{font-size:46px}#hud .mid{font-size:29px!important}#spd{font-size:78px}#map{width:130px;height:130px}.touch #map{width:104px;height:104px;top:calc(78px + var(--t))}.touch #br{top:calc(62px + var(--t));transform:scale(.62)}#pad{height:88px}#pad i{width:66px;height:66px;margin:-33px}.ped{width:76px;height:76px}#tb{width:92px;height:92px}#tn{right:calc(122px + var(--r))}#th{bottom:calc(120px + var(--b));width:70px;height:70px}.card h2{font-size:34px;margin-bottom:10px}#rs li{padding:4px 10px;font-size:18px}}
 @media(max-width:640px){#menu .lab{display:none}#menu .main .cta{flex:1 1 100%}#menu .main .quiet{flex:1;min-height:48px}.set{gap:9px;margin:12px 0}#menu h1{font-size:clamp(46px,14vw,64px)}#menu{grid-template-columns:minmax(0,1fr);background:linear-gradient(0deg,rgba(6,14,19,.86),rgba(6,14,19,.55) 48%,transparent 70%,rgba(6,14,19,.4))}.screen{padding-left:18px;padding-right:18px}#tl{gap:16px;left:18px}#tl .num{font-size:46px}#hud .mid{font-size:28px!important}#gap{top:calc(78px + var(--t));left:18px;transform:none;font-size:15px}#tr{right:12px}#tr button{padding:0 10px;font-size:15px}.touch #map{top:calc(108px + var(--t));left:12px}.touch #br{top:calc(116px + var(--t));right:16px}#msg{font-size:44px}#th{right:calc(26px + var(--r))}#pad{width:44vw}#tn{right:calc(26px + var(--r));bottom:calc(140px + var(--b))}#th{bottom:calc(244px + var(--b))}}
-@media(prefers-reduced-motion:reduce){#msg.pop{animation:none}.cta{transition:none}}
+@media(max-height:620px){#menu:not([data-page=home]) header{display:none}#menu{align-content:center}#menu[data-page=home]{align-content:space-between}.box{padding:10px 14px}.box h2{font-size:27px}.box p{margin-top:3px;font-size:14px;line-height:1.3}.box .goals{margin-top:7px;gap:3px;font-size:14.5px}.bar{margin-bottom:6px}#dots{margin:8px 0}.wide{padding:8px 18px}.set{margin:0 0 8px}#menu .set .seg button{min-height:38px}.seg.six button{min-height:36px}#parts{gap:5px;margin:8px 0}#parts div{padding:3px 5px 3px 12px}#parts b{font-size:17px}#parts button{min-height:40px}.bar h2{font-size:28px!important}#opts{max-height:62vh}#skill{top:calc(46px + var(--t))}#sk-p{font-size:32px}#sk-m{font-size:24px}#live{top:calc(80px + var(--t));font-size:13px;gap:0}#result .goals{gap:3px;font-size:14px}#result .sum b{font-size:21px}#result .coins{margin-bottom:6px}#result .stack{gap:6px}#pause .card h2{margin-bottom:4px}#pg{margin:0 0 8px;font-size:14px;gap:1px}#pause .stack{gap:6px}.touch #skill{top:calc(74px + var(--t))}#hint{bottom:auto;top:calc(66px + var(--t));max-width:330px;font-size:14px;line-height:1.4;padding:8px 14px}.touch #hint{max-width:420px}.touch #hud:has(#hint.on) #street{opacity:0}#hud:has(#hint.on) #live{opacity:0}}
+@media(max-width:640px){.seg button{padding:0 4px;font-size:16px}#gap{max-width:200px;white-space:normal;line-height:1.2}#live{top:calc(118px + var(--t));left:18px}.touch #gap{max-width:none;white-space:nowrap}.touch #street{top:calc(98px + var(--t));left:18px;right:auto;transform:none;font-size:14px;opacity:.85}.touch #map{top:calc(124px + var(--t))}.touch #hint{bottom:auto;top:calc(240px + var(--t))}.touch #hud[data-mode=rush] #tl>div:nth-child(3),.touch #hud[data-mode=drift] #tl>div:nth-child(3){display:none}#menu .page .wide{min-height:74px}.touch #skill{top:calc(248px + var(--t))}.touch #msg{top:42%}.touch #ring{top:calc(42% + min(14vh,95px))}.box h2{font-size:32px}#wrong{top:36%!important}#menu[data-page=garage] .lab{display:block}}
+@media(max-width:640px) and (max-height:620px){#menu .main .cta{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){#sk-l.pop,.goals li.new::before,#ring.go{animation:none}#msg.pop{animation:none}.cta{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body data-state="load">
 <div id="stage" tabindex="-1"><canvas id="view" aria-label="Thousand Hills racing game"></canvas></div>
 
-<section id="menu" class="screen" hidden>
+<section id="menu" class="screen" data-page="home" hidden>
   <header><h1>Thousand <br>Hills</h1><p id="where">Race the real streets of Kigali, Rwanda.</p></header>
-  <div>
+  <div class="page" data-page="home">
+    <button id="play" class="cta wide"><span id="play-t">Career</span><small id="play-s"></small></button>
+    <div class="main"><button class="quiet" data-go="quick">Quick race</button><button class="quiet" data-go="garage">Garage</button><button id="more" class="quiet" data-go="opts">Options</button></div>
+  </div>
+  <div class="page" data-page="career">
+    <div class="bar"><button class="quiet arrow" id="ev-p" aria-label="Previous event">‹</button><div><b id="ev-c"></b><span id="ev-n"></span></div><button class="quiet arrow" id="ev-x" aria-label="Next event">›</button></div>
+    <div class="box"><h2 id="ev-t"></h2><p id="ev-m" class="meta"></p><p id="ev-d"></p><ul id="ev-g" class="goals"></ul></div>
+    <div id="dots" aria-hidden="true"></div>
+    <div class="main"><button id="ev-go" class="cta">Start</button><button class="quiet" data-go="home">Back</button></div>
+  </div>
+  <div class="page" data-page="quick">
     <div class="set">
       <div><span class="lab">Circuit</span><div class="seg" data-set="map"><button value="kigali">Kigali</button><button value="kivu">Lake Kivu</button></div></div>
-      <div><span class="lab">Event</span><div class="seg" data-set="mode"><button value="race">Race</button><button value="trial">Time trial</button></div></div>
+      <div><span class="lab">Event</span><div class="seg six" data-set="mode"><button value="race">Race</button><button value="rush">Rush hour</button><button value="drift">Drift</button><button value="elim">Elimination</button><button value="duel">Duel</button><button value="trial">Time trial</button></div></div>
       <div id="lvl"><span class="lab">Rivals</span><div class="seg" data-set="level"><button value="easy">Relaxed</button><button value="normal">Fast</button><button value="hard">Expert</button></div></div>
+      <div id="trf"><span class="lab">Traffic</span><div class="seg" data-set="traffic"><button value="0">No traffic</button><button value="6">Light</button><button value="13">Busy</button></div></div>
       <div><span class="lab">Conditions</span><div class="seg" data-set="weather"><button value="golden">Golden hour</button><button value="day">Midday</button><button value="storm">Evening rain</button><button value="night">Night</button></div></div>
-      <div><span class="lab">Paint: <span id="pname"></span></span><div id="paints" data-set="paint"></div></div>
     </div>
-    <div id="opts" hidden>
+    <p id="pb"></p>
+    <div class="main"><button id="go" class="cta">Start race</button><button class="quiet" data-go="home">Back</button></div>
+  </div>
+  <div class="page" data-page="garage">
+    <div class="bar left"><h2>Garage</h2><span class="coins"></span></div>
+    <span class="lab">Paint: <span id="pname"></span></span><div id="paints"></div>
+    <div id="parts"></div>
+    <div class="main"><button class="quiet" data-go="home">Back</button></div>
+  </div>
+  <div class="page" data-page="opts">
+    <div id="opts">
       <div><span class="lab">Graphics <span id="tier-now"></span></span><div class="seg" data-set="tier"><button value="auto">Auto</button><button value="low">Low</button><button value="medium">Medium</button><button value="high">High</button><button value="ultra">Ultra</button></div></div>
-      <button class="quiet snd"></button>
+      <div class="two"><button class="quiet snd"></button><button class="quiet mus"></button><button class="quiet hlp"></button><button id="fs" class="quiet">Full screen</button></div>
+      <p>Driving help brakes for corners that are too fast and guides the steering.</p>
       <p>Drive with arrow keys or WASD. Space is the handbrake, Shift is boost, C changes camera, B looks back, R returns to the road, P pauses. Gamepads work too.</p>
-      <p>Drifting and slipstreaming fill the boost bar.</p>
+      <p>Drifts, near misses, overtakes, slipstreaming and clean corners fill the boost and start a chain. Different skills in a row multiply the points. A hard knock breaks the chain.</p>
+      <p>To drift, pull the handbrake as you turn in, then stay on the throttle. Steer less to go wide, steer the other way to finish.</p>
       <p>Car: CarConcept by Eric Chadwick, Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, logos removed and geometry reduced. Trees: EZ-Tree by Daniel Greenheck. Ground textures: Babylon.js Assets (CC BY 4.0). Engine: three.js.</p>
       <p>Kigali map: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors and Microsoft ML Buildings (ODbL), Google Open Buildings (CC BY 4.0), through the Overture Maps Foundation. Elevation: Copernicus DEM, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
     </div>
-    <div class="main"><button id="go" class="cta">Start race</button><button id="more" class="quiet" aria-expanded="false" aria-controls="opts">Options</button><button id="fs" class="quiet">Full screen</button></div>
-    <p id="pb"></p>
+    <div class="main"><button class="quiet" data-go="home">Back</button></div>
   </div>
 </section>
 
 <section id="hud" hidden data-mode="race" aria-live="off">
-  <div id="tl"><div id="pw"><span class="k">Position</span><span class="num"><span id="pos">6</span><small>/6</small></span></div><div><span class="k"><span class="r">Lap</span><span class="q">Best lap</span></span><span class="num mid" id="lap">1/2</span></div><div><span class="k">Time</span><span class="num mid" id="time">0:00.0</span></div></div>
+  <div id="tl"><div id="pw"><span class="k" id="k0">Position</span><span class="num"><span id="pos">6</span><small id="pos-n">/6</small></span></div><div><span class="k" id="k1">Lap</span><span class="num mid" id="lap">1/2</span></div><div><span class="k" id="k2">Time</span><span class="num mid" id="time">0:00.0</span></div></div>
+  <ul id="live" class="goals"></ul>
+  <div id="skill"><div id="sk-l"></div><div id="sk-c"><b id="sk-p"></b><b id="sk-m"></b></div><div id="sk-t"><i></i></div></div><div id="ring"></div>
   <div id="gap"></div>
   <div id="tr"><button id="cm">Camera</button><button id="rs2">Reset</button><button id="pz">Pause</button></div>
   <div id="msg" role="status"></div><div id="wrong" hidden>Wrong way</div><div id="hint"></div>
@@ -107,8 +146,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="pad" class="tc"><i></i></div><button id="th" class="tc ped">Drift</button><button id="tn" class="tc ped">Boost</button><button id="tb" class="tc ped">Brake</button>
 </section>
 
-<section id="pause" class="screen dim" hidden><div class="card"><h2>Paused</h2><div class="stack"><button id="resume" class="cta">Continue</button><button id="restart" class="quiet">Restart</button><button class="quiet snd"></button><button class="quiet tomenu">Main menu</button></div></div></section>
-<section id="result" class="screen" hidden><div class="card"><h2 id="rt"></h2><div class="cols"><ol id="rs"></ol><div><div class="sum"><span>Best lap<b id="rb"></b></span><span>Top speed<b id="rv"></b></span></div><p id="rn" style="margin:0 0 14px"></p><div class="stack"><button id="again" class="cta">Race again</button><button class="quiet tomenu">Main menu</button></div></div></div></div></section>
+<section id="pause" class="screen dim" hidden><div class="card"><h2>Paused</h2><ul class="goals" id="pg"></ul><div class="stack"><button id="resume" class="cta">Continue</button><button id="restart" class="quiet">Restart</button><div class="two"><button class="quiet snd"></button><button class="quiet mus"></button></div><button class="quiet tomenu">Main menu</button></div></div></section>
+<section id="result" class="screen" hidden><div class="card"><h2 id="rt"></h2><div class="cols"><div><ol id="rs"></ol><div class="sum" id="rq"></div></div><div><ul id="rg" class="goals"></ul><p id="rn"></p><p id="rc" class="coins"></p><div class="stack"><button id="next" class="cta">Next event</button><button id="again" class="cta">Race again</button><button class="quiet tomenu">Main menu</button></div></div></div></div></section>
+<div id="flash"></div>
 
 <div id="loader"><h1>Thousand Hills</h1>
 <svg viewBox="0 0 520 120" aria-hidden="true"><path d="M0 92Q60 34 118 74T236 58T352 66T520 40V120H0z" fill="#1d4b3a"/><path d="M0 104Q90 60 180 94T350 88T520 78V120H0z" fill="#2f7a4b"/><path d="M20 120C120 96 150 110 236 100S330 78 420 84S480 66 520 58" fill="none" stroke="#fff" stroke-width="5"/></svg>
