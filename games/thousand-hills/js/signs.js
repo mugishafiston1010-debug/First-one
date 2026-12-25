@@ -1,8 +1,8 @@
 // Street furniture of both circuits: traffic signs, street names, traffic lights, speed cameras, bus stops, billboards, banners and shop fronts.
 // Each 180 m of road is two merged meshes (small things and big things) that share one material and one picture atlas.
-import {THREE,U,fx,place,clamp,wrap,rng} from './core.js';
+import {THREE,WORLD,fx,clamp,wrap} from './core.js';
 import {Kit,kitMaterial,kitDepth} from './signs_kit.js';import {buildAtlas} from './signs_atlas.js';import {JUNCTIONS,STOPS,LIGHTS,DIRS,CAMERAS,mainName} from './signs_data.js';
-import * as I from './signs_items.js';import {shop,trims,village} from './signs_shops.js';
+import * as I from './signs_items.js';import {shop,rows,shopClear,trims,village} from './signs_shops.js';
 const SPAN=60,FINE=250,BIG=760;
 /** Circles on the ground, to keep new things clear of trees, lamps and each other. */
 class Grid{
@@ -12,25 +12,28 @@ class Grid{
 }
 export class Signs{
   constructor(scene,track,world,city,Q,flora){Object.assign(this,{scene,track,world,city,Q,flora:flora??city?.flora});this.group=new THREE.Group();scene.add(this.group);this.kits=new Map();this.tl=Array.from({length:8},(_,i)=>({s:i%3?0:2,n:9+i*3,f:0}))}
-  async load(){const t=this.track,Q=this.Q,city=!!this.city;this.A=buildAtlas(city,Q.name=='low'||Q.name=='medium'?.5:1);
-    this.S={uAt:{value:this.A.texture()},uTL:{value:this.tl.map(q=>new THREE.Vector4(q.s,q.n,0,0))},uBeam:{value:new THREE.Vector4(0,-999,0,0)},uBeamD:{value:new THREE.Vector3(0,0,1)},uFl:{value:0}};this.wires=[];this.cams=[];this.posts={'-1':[],1:[]};
+  async load(){await Promise.all(['700 20px "Saira Condensed"','800 20px "Saira Condensed"','600 20px Saira'].map(f=>document.fonts.load(f))).catch(()=>{});const t=this.track,Q=this.Q,city=!!this.city;this.A=buildAtlas(city,Q.name=='low'||Q.name=='medium'?.5:1);
+    this.S={uAt:{value:this.A.texture()},uTL:{value:this.tl.map(q=>new THREE.Vector4(q.s,q.n,0,0))},uBeam:{value:new THREE.Vector4(0,-999,0,0)},uBeamD:{value:new THREE.Vector3(0,0,1)},uFl:{value:0}};this.wires=[];this.cams=[];this.shops=this.city?.shops??[];this.posts={'-1':[],1:[]};
     // what already stands there
     const occ=this.occ=new Grid(),tr=this.tr=new Grid(),T=this.flora?.T;if(T)for(let i=0;i<this.flora.n;i++){occ.add(T.x[i],T.z[i],.55);tr.add(T.x[i],T.z[i],1.5)}
-    if(city){for(const[x,z]of t.city.palms){occ.add(x,z,.55);tr.add(x,z,.4)}for(const[i,s]of t.city.lamps){const p=t.pose(i*t.ds,s*(t.edge+.75));occ.add(p.x,p.z,.5)}for(const[x,z]of t.city.rounds)occ.add(x,z,9)}
+    if(city){for(const[x,z]of t.city.palms){occ.add(x,z,.55);tr.add(x,z,.4)}for(const[i,s]of t.city.lamps){const p=t.pose(i*t.ds,s*(t.edge+.75));occ.add(p.x,p.z,.5)}for(const[x,z]of t.city.rounds)occ.add(x,z,9);for(const[i0,L,s]of t.city.walls)for(let i=i0;i<i0+L;i+=.5)if(!shopClear(this.city,i,s)){const p=t.pose(i*t.ds,s*(t.edge+4.4));occ.add(p.x,p.z,.3)}}
     else for(const[x,z]of t.houses)for(const[a,b]of[[0,0],[2.5,0],[-2.5,0],[0,2.5],[0,-2.5]])occ.add(x+a,z+b,3.2);
     city?this.kigali():this.kivu();
     const mat=this.mat=kitMaterial(Q,this.S),dep=kitDepth(this.S);this.meshes=[];
-    for(const[k,q]of this.kits){if(!q.n)continue;const big=k%2==1,m=new THREE.Mesh(q.build(),mat);m.customDepthMaterial=dep;m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;const s=m.geometry.boundingSphere;m.userData={x:s.center.x,z:s.center.z,d:s.radius+(big?BIG:FINE)*(Q.name=='low'?.7:1)};this.group.add(m);this.meshes.push(m)}this.kits=null;
+    for(const[k,q]of this.kits){if(!q.n)continue;const big=k%3,m=new THREE.Mesh(q.build(),mat);m.customDepthMaterial=dep;m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;const s=m.geometry.boundingSphere;m.userData={x:s.center.x,z:s.center.z,d:s.radius+[FINE,BIG,2200][big]*(Q.name=='low'?.7:1)};this.group.add(m);this.meshes.push(m)}this.kits=null;
     if(this.wires.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.wires,3));const m=new THREE.LineSegments(g,fx(new THREE.LineBasicMaterial({color:0x0a0b0c}),{key:'wire'}));m.matrixAutoUpdate=false;this.group.add(m)}this.wires=null}
   // ------------------------------------------------------------ finding places
+  /** Metres into a side street, negative beside it, from the street map that also paints the ground. */
+  paved(x,z){let s=this.st;if(s===undefined){const im=this.world?.gu?.uStreet?.value?.image;s=this.st=null;if(im){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(im,0,0);s=this.st={w:im.width,d:q.getImageData(0,0,im.width,im.height).data}}}if(!s)return-9;const u=Math.round((x/WORLD+.5)*s.w-.5),v=Math.round((z/WORLD+.5)*s.w-.5);return u<0||v<0||u>=s.w||v>=s.w?-9:(s.d[(v*s.w+u)*4]-128)/14}
   gnd(x,z){return this.track.ground(x,z)}
-  kit(i,big=false){const k=Math.floor(wrap(Math.floor(i),this.track.N)/SPAN)*2+(big?1:0);let q=this.kits.get(k);if(!q)this.kits.set(k,q=new Kit());return q}
+  /** Kit of a stretch of road. big: 0 small things, 1 what is seen from further away, 2 what is always seen. */
+  kit(i,big=0){const k=Math.floor(wrap(Math.floor(i),this.track.N)/SPAN)*3+ +big;let q=this.kits.get(k);if(!q)this.kits.set(k,q=new Kit());return q}
   kind(i,s){const t=this.track;return t.kinds?t.kinds[s<0?0:1][wrap(Math.round(i),t.N)]:'0'}
   bridge(i){const b=this.track.bridge;return i>b[0]-7&&i<b[1]+7}
   inSite(x,z,m=.4){for(const q of this.city?.sites??[]){const dx=x-q.x,dz=z-q.z;if(dx*dx+dz*dz>900)continue;const c=Math.cos(q.yaw),s=Math.sin(q.yaw);if(Math.abs(dx*c-dz*s)<q.w/2+m&&Math.abs(dx*s+dz*c)<q.d/2+m)return true}return false}
   /** Best free spot near sample `i0` at `lat` on side `s`. `pts` are extra [along, across, radius] points in metres that must be free too. `see` prefers spots that trees do not hide from arriving drivers. */
   find(i0,s,lat,{range=6,r=.35,pts=[],see=true,gap=3.4,rise=1.7}={}){const t=this.track;let best=null,bc=1e9;for(let o=0;o<=range*2;o++)for(const q of o?[o/2,-o/2]:[0]){let c=Math.abs(q)*.35;if(c>=bc)continue;const i=i0+q;if(this.bridge(i)||this.kind(i,s)=='5')continue;if(gap&&this.posts[s].some(p=>Math.abs(t.delta(p*t.ds,i*t.ds))<gap*t.ds))continue;
-      let ok=true;for(const[a,b,e]of[[0,0,r],...pts]){const p=t.pose(i*t.ds+a,s*(lat+b));if(this.kind(i+a/t.ds,s)=='5'||this.occ.hits(p.x,p.z,e)||this.inSite(p.x,p.z)){ok=false;break}}if(!ok)continue;
+      let ok=true;for(const[a,b,e]of[[0,0,r],...pts]){const p=t.pose(i*t.ds+a,s*(lat+b));if(this.kind(i+a/t.ds,s)=='5'||this.occ.hits(p.x,p.z,e)||this.inSite(p.x,p.z)||this.paved(p.x,p.z)>-.5){ok=false;break}}if(!ok)continue;
       const p=t.pose(i*t.ds,s*lat),g=this.gnd(p.x,p.z),yr=t.pose(i*t.ds,s*9).y;if(g-yr>rise||g-yr<-3)continue;c+=Math.max(0,Math.abs(g-yr+.35)-.5)*1.5;
       if(see)for(let d=4;d<34;d+=3){const e=t.pose(i*t.ds-d*s,s*(lat-d*.13));c+=this.tr.hits(e.x,e.z,.2)*.8}if(c<bc){bc=c;best={i,s,lat,x:p.x,z:p.z,tx:p.tx,tz:p.tz,g,yr}}}
     return best}
@@ -65,8 +68,8 @@ export class Signs{
     const ban=['b_kigali','b_isuku','b_murakaza'];C.lamps.forEach(([i,s],n)=>{if(!(i<232||i>1405))return;if(n%2)return;const p=t.pose(i*ds,s*(t.edge+.75)),k=this.kit(i,true);k.at(p.x,t.y[i]-.1,p.z,Math.atan2(-p.tx,-p.tz));if(s>0)I.banner(k,A,ban[(n>>1)%3],.16,4.5);else I.banner(k,A,ban[(n>>1)%3],-.90,4.5)});
     // flags by the Convention Centre and at the ministries
     for(const[i,s,n]of[[1905,-1,7],[1640,1,5],[24,1,5]]){let m=0;for(let a=0;a<n*2.2&&m<n;a++){const q=this.find(i+a*1.05,s,12.6,{range:0,gap:0,see:false,r:.7,rise:3});if(!q)continue;const k=this.kit(q.i,true);this.frame(k,q,'r');I.flagPole(k,A,m==(n>>1)?'flag':m%2?'flag1':'flag2',m==(n>>1)?9:8,1.8);this.mark(q,.6,false);m++}}
-    this.poles();{const k=this.kit(1918,true);k.at(-452,this.gnd(-452,1351),1351,.4);I.telecom(k,38)}
-    this.gardens();for(const h of this.city.shops??[])shop(this,h);trims(this)}
+    for(const h of[...this.shops])shop(this,h);rows(this,[[150,-1,11],[1168,1,12],[1190,-1,9],[1255,1,8],[1300,-1,12],[1330,1,10],[1366,-1,9],[1440,1,12],[1500,-1,9],[1735,1,11],[1800,-1,8],[560,1,9],[905,-1,9]]);this.poles();{const k=this.kit(1918,true);k.at(-452,this.gnd(-452,1351),1351,.4);I.telecom(k,38)}
+    this.gardens();trims(this)}
   /** Shelter, route totem, sign and a few bollards. */
   stop(i,s,name){const t=this.track,q=this.find(i,s,11.55,{range:9,see:false,gap:0,r:.8,pts:[[-2.6,0,.8],[2.6,0,.8],[-1.3,.6,.6],[1.3,.6,.6]]});if(!q)return;const k=this.kit(q.i,true);let hi=-1e9,lo=1e9;for(const a of[-2.9,0,2.9])for(const b of[-1,1]){const p=t.pose(q.i*t.ds+a,s*(11.4+b)),g=this.gnd(p.x,p.z);hi=Math.max(hi,g);lo=Math.min(lo,g)}
     k.at(q.x,Math.max(hi,q.yr-.35)-.06,q.z,Math.atan2(s*q.tz,-s*q.tx));const n=STOPS.findIndex(v=>v[0]==i);I.shelter(k,this.A,name,'im'+n%6,{ad:['p_coffee','p_hills','p_isuku'][n%3],drop:Math.max(.5,hi-lo+.7)});for(const a of[-2.5,0,2.5]){const p=t.pose(q.i*t.ds+a,s*11.4);this.occ.add(p.x,p.z,1.5)}this.posts[s].push(q.i-1,q.i+1);this.stops=(this.stops??[]);this.stops.push([q.i,s])}
@@ -78,7 +81,7 @@ export class Signs{
   wire(a,b){let p=a;for(let s=1;s<=8;s++){const f=s/8,q=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f-Math.sin(f*Math.PI)*.7,a[2]+(b[2]-a[2])*f];this.wires.push(...p,...q);p=q}}
   // ------------------------------------------------------------ Lake Kivu
   kivu(){const t=this.track,N=t.N;for(const[i,l]of CAMERAS.kivu)this.camera(i,l);this.board(26,'d_k1');this.board(980,'d_k2');
-    village(this);
+    village(this);rows(this,[[246,1,8],[1716,-1,9],[1741,1,8],[1772,-1,8],[1797,1,9],[1846,1,8],[1872,-1,9],[1898,1,8],[1360,1,7],[770,1,7]],[1,2,3,5,6,2,10,4,12,3,8]);
     // villages: a limit and a school sign before the first house of each group
     const vil=new Uint8Array(N);for(const h of t.houses){const o=t.locate(h[0],h[1],-1);for(let d=-8;d<=8;d++)vil[wrap(o.i+d,N)]=1}let last=-99,n=0;for(let i=1;i<N;i++)if(vil[i]&&!vil[i-1]&&i-last>90){last=i;this.post(i-12,1,n++%2?['school','s40']:['s40'],{range:8});let e=i;while(e<N&&(vil[e]||vil[Math.min(N-1,e+20)]))e++;this.post(e+4,1,['s80'],{range:10})}
     for(let i=20,l=-99;i<N;i++){let g=0;for(let j=0;j<24;j++)g+=t.grade[(i+j)%N]/24;if(g<-.065&&i-l>260){l=i;this.post(i-4,1,['steep'],{range:8})}}
