@@ -75,7 +75,7 @@ export class Music{
       if(this.want=='final'&&this.form!='final'&&this.slot>5)this.play(this.slot>8?'dlow':'dmid',0,this.t,.6,0,'perc');
       this.t+=e;if(++this.slot==12){this.slot=0;this.bar++;this.ev=null}}
     const lv=levels(this.form,this.x);for(const k of LAYERS){const v=k=='crowd'?crowd*.5:this.on?lv[k]*MIX[k][0]:0;if(Math.abs((this.lv[k]??-1)-v)>.004){this.lv[k]=v;this.L[k].setTargetAtTime(v,now,.18)}}}
-  hit([,layer,name,m,g,len],t,e,crowd){if(layer=='crowd'?crowd<.05:!this.on||(this.lv[layer]??1)<.01)return;if(this.lite&&(layer=='arp'||name=='shak1'))return;this.play(name,m,t,g,len*e,layer);
+  hit([,layer,name,m,g,len],t,e,crowd){if(layer=='crowd'?crowd<.05:!this.on||(this.lv[layer]??1)<.01)return;if(this.lite&&(layer=='arp'||name=='shak1'||name=='hat'&&g<.4))return;this.play(name,m,t,g,len*e,layer);
     if(name=='kick'){const p=this.pump.gain;p.setValueAtTime(1,t);p.linearRampToValueAtTime(.52,t+.012);p.linearRampToValueAtTime(1,t+Math.min(.24,e*1.7))}}
   play(name,m,t,g,len,layer){const key=FORMS[this.form].key,R=ROOTS[name];let k=name,rate=1;if(R){m+=key;let b=R[0];for(const q of R)if(Math.abs(q-m)<Math.abs(b-m))b=q;k=name=='oh'||name=='hey'?name:name+b;rate=2**((m-b)/12)}else if(name[0]=='d')rate=.985+.03*this.r();const b=this.get(k);if(!b)return;
     const c=this.c,s=c.createBufferSource(),a=c.createGain();s.buffer=b;s.playbackRate.value=rate;s.start(Math.max(t,c.currentTime));if(len){const end=t+len*.94;a.gain.setValueAtTime(g,t);a.gain.setTargetAtTime(0,end,name=='pad'?.35:name=='flut'||name=='oh'?.07:.03);s.stop(end+(name=='pad'?1.6:.35))}else a.gain.value=g;s.connect(a);
