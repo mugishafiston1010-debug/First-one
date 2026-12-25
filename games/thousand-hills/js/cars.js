@@ -54,7 +54,7 @@ else{
     col=mix(col,mc,m);met=mix(met,.05,max(m,step(.61,solid)));}
   float fl=pow(1.-nv,1.6);col*=mix(vec3(1.),mix(vec3(.50,.56,.86),vec3(.86,.90,1.),solid),fl); // metallic paint darkens and cools towards the edges
 #ifdef CAR_HQ
-  float near=smoothstep(.0045,.0010,px);if(near>0.){vec3 f=texture2D(uFlake,pp*9.).rgb*2.-1.;normal=normalize(normal+(vx*f.x+vy*f.y)*.30*near*(1.-solid)*step(car>0?.2:0.,1.-solid));rg=mix(rg,.30,near*(1.-solid));}
+  float near=smoothstep(.0045,.0010,px);if(near>0.){vec3 f=texture2D(uFlake,pp*9.).rgb*2.-1.;normal=normalize(normal+(vx*f.x+vy*f.y)*.22*near*(1.-solid)*step(car>0?.2:0.,1.-solid));rg=mix(rg,.30,near*(1.-solid));}
   vec2 op=vec2(texture2D(uNoise,pp*2.6).b,texture2D(uNoise,pp*2.6+.37).b)-.5;clearcoatNormal=normalize(clearcoatNormal+(vx*op.x+vy*op.y)*smoothstep(7.,1.5,dist)*.006);
 #endif
 }
@@ -103,8 +103,8 @@ if(id==4||id==5||id==10||id==11||(id>14&&id<20)){ao1*=.62;env1=.22;} // lit thro
 #ifndef CAR_WHEEL
 if(id<4||id==8||id==20){ // road dust: low on the body, behind the wheels and on the tail
   float y=vP.y,lo=smoothstep(.62,.10,y),b=0.;for(int i=0;i<2;i++){float wz=i==0?1.486:-1.314;float d=wz-vP.z;b=max(b,smoothstep(.22,.45,d)*smoothstep(1.25,.45,d)*smoothstep(.85,.15,y));}b*=smoothstep(.75,1.,abs(vP.x));float tl=smoothstep(-1.55,-1.85,vP.z)*smoothstep(1.0,.25,y);
-  float a=clamp((lo*lo*.55+b*.75+tl*.42)*(.35+1.1*n1)*vS.w,0.,.8);if(id>0)a*=(id==8?.15:.75)*smoothstep(.30,.75,n1*.6+n2*.5);a*=(1.-.65*uWet)*(1.-.5*smoothstep(.3,.9,nl.y));a+=.10*vS.w*(1.-uWet)*smoothstep(.0045,.0022,gap);
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.165,.078,.040)*(.8+.4*n2),a);metalnessFactor*=1.-a;roughnessFactor=mix(roughnessFactor,.92,a);coat*=1.-a*.92;}
+  float a=clamp((lo*lo*.55+b*.75+tl*.42)*(.35+1.1*n1)*vS.w,0.,.8);if(id>0)a*=id==8?.15:.30+.35*n2;a*=(1.-.65*uWet)*(1.-.5*smoothstep(.3,.9,nl.y));a+=.10*vS.w*(1.-uWet)*smoothstep(.0045,.0022,gap);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.170,.090,.050)*(.8+.4*n2),a);metalnessFactor*=1.-a;roughnessFactor=mix(roughnessFactor,.92,a);coat*=1.-a*.92;}
 #endif
 #ifdef CAR_HQ
 if(uWet>.5&&(id<3||id==17||id==13||id==14||id==20)&&dist<11.){float side=smoothstep(.75,.35,nl.y);vec3 d=drops(pp+vec2(0.),side>.5?.013:.015,px,side>.5?vec2(1.,1.7):vec2(1.));vec2 q=pp;float rn=0.;if(side>.5){vec2 g=vec2(q.x/.020,q.y*2.3+uTime*.25);float h=h12(vec2(floor(g.x),3.));float o=(fract(g.x)-.5-.25*sin(q.y*40.+h*9.))*2.;rn=step(.62,h)*smoothstep(.35,.0,abs(o))*smoothstep(.0,.25,fract(g.y+h*7.))*smoothstep(1.,.6,fract(g.y+h*7.))*smoothstep(.008,.003,px);d.x+=o*1.4*rn;d.z=max(d.z,rn);}
@@ -152,7 +152,7 @@ if(aM.x<42.5||aM.x>43.5){cP=roll(position,aF.x);objectNormal=roll(normal,aF.x);}
 const KEEP={blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor};
 function carMat(o,kind,u,hq){const paint=kind=='paint',m=paint?new THREE.MeshPhysicalMaterial(o):new THREE.MeshStandardMaterial(o),def=(paint?'#define CAR_PAINT\n':'')+(hq?'#define CAR_HQ\n':'')+(kind=='cabin'?'#define CAR_CABIN\n':'')+(kind=='wheel'?'#define CAR_WHEEL\n':'');
   fx(m,{key:'car_'+kind+hq,u,vp:def+VERT,v:[['beginnormal_vertex',VPOS],['begin_vertex','transformed=cP;']],fp:def+'flat varying vec4 vF;'+FRAG,f:[['clearcoat_normal_fragment_maps',SURF],['emissivemap_fragment','totalEmissiveRadiance+=glow;'],
-    ...(paint?[['lights_physical_fragment','material.clearcoat*=coat;']]:[]),
+    ...(paint?[['lights_physical_fragment','material.clearcoat*=coat;material.specularF90=mix(1.,.18,coat);']]:[]),
     ['aomap_fragment',`{float nv=clamp(dot(geometryNormal,geometryViewDir),0.,1.),so=clamp(pow(nv+ao1,exp2(-14.*roughnessFactor-1.))-1.+ao1,0.,1.);reflectedLight.indirectDiffuse*=ao1;reflectedLight.indirectSpecular*=so;
 #ifdef USE_CLEARCOAT
 clearcoatSpecularIndirect*=mix(1.,smoothstep(.0,.75,ao1),.85);clearcoatSpecularDirect*=smoothstep(.05,.5,ao1);
@@ -180,7 +180,7 @@ if(uWet>.5&&length(vViewPosition)<11.){float side=smoothstep(.75,.35,nl.y);vec3 
 /** Number plates (520 x 110 mm: black on white in front, black on yellow behind), door numbers and tyre lettering, drawn once. */
 function signs(){const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,1024,1024);x.fillStyle=x.strokeStyle='#fff';x.textAlign='center';x.textBaseline='middle';
   PLATES.forEach((t,i)=>{const X=i%2*512,Y=(i>>1)*110;x.lineWidth=5;x.beginPath();x.roundRect(X+7,Y+7,498,96,12);x.stroke();x.font='700 92px "Saira Condensed",sans-serif';const[a,b,d]=t.split(' ');for(const[s,q,w]of[[a,130,165],[b,310,165],[d,440,62]])x.fillText(s,X+q,Y+59,w)});
-  x.font='700 50px "Saira Condensed",sans-serif';x.save();x.translate(0,398);for(const[t,q]of[['IMISOZI',150],['GT SPORT',400],['285/35 ZR22',690],['ROTATION',930]])x.fillText(t,q,0);x.font='500 19px "Saira Condensed",sans-serif';for(const[t,q]of[['TUBELESS',275],['MAX LOAD 800 KG',540],['TREADWEAR 180',830]])x.fillText(t,q,18);x.restore();
+  x.font='700 50px "Saira Condensed",sans-serif';x.save();x.translate(0,398);x.font='700 46px "Saira Condensed",sans-serif';for(const[t,q]of[['IMISOZI',130],['GT SPORT',385],['285/35 ZR22',655],['ROTATION',910]])x.fillText(t,q,0);x.font='500 19px "Saira Condensed",sans-serif';for(const[t,q]of[['TUBELESS',258],['MAX LOAD 800 KG',515],['TREADWEAR 180',790]])x.fillText(t,q,20);x.restore();
   x.font='800 178px "Saira Condensed",sans-serif';NUMBERS.slice(1).forEach((t,i)=>x.fillText(t,i*200+100,602,170));
   const t=new THREE.CanvasTexture(c);t.flipY=false;t.anisotropy=8;t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return t}
 
