@@ -2,7 +2,7 @@
 import {goalMet} from './events.js';
 /** Every event: race options, three goals (each one is a star) and a line of text. `turn` changes the conditions on the way. */
 export const EVENTS=[
-  {id:'k1',map:'kigali',weather:'day',mode:'race',name:'First race',text:'One lap of the city against three rivals.',o:{field:['Ingabire','Ishimwe','Uwase'],skill:[.72,.79],traffic:4,onc:.3},goals:[['place',3],['place',1],['chain',3]]},
+  {id:'k1',map:'kigali',weather:'day',mode:'race',name:'First race',text:'One lap of the city against three rivals.',o:{field:['Ingabire','Ishimwe','Uwase'],skill:[.63,.77],traffic:4,onc:.3},goals:[['place',3],['place',1],['chain',3]]},
   {id:'k2',map:'kigali',weather:'golden',mode:'rush',name:'Morning rush',text:'Seven checkpoints through ordinary traffic. Every one adds time.',o:{traffic:14,onc:.4,opt:{pace:1.14}},goals:[['home',1],['near',8],['left',30]]},
   {id:'k3',map:'kigali',weather:'day',mode:'drift',name:'Nyarutarama slides',text:'Five marked bends. Pull the handbrake, turn in, stay on the throttle.',o:{},goals:[['drift',500],['drift',1400],['score',3000]]},
   {id:'k4',map:'kigali',weather:'golden',mode:'elim',name:'Last one out',text:'Every 28 seconds the last car leaves the race.',o:{skill:[.74,.84],opt:{every:28}},goals:[['round',2],['place',2],['place',1]]},
@@ -11,7 +11,7 @@ export const EVENTS=[
   {id:'v1',map:'kivu',weather:'golden',mode:'race',name:'Above the lake',text:'Fast bends, steep drops, and rivals who know the road.',o:{skill:[.77,.87],traffic:5,onc:.3},goals:[['place',3],['place',1],['score',6000]]},
   {id:'v2',map:'kivu',weather:'day',mode:'drift',name:'Lake road slides',text:'Long bends on the hillside. Hold one slide from end to end.',o:{},goals:[['drift',500],['drift',2400],['chain',4]]},
   {id:'v3',map:'kivu',weather:'golden',mode:'rush',name:'Market day',text:'Trucks, buses and bicycles on the way to market.',o:{traffic:16,onc:.45,opt:{pace:1.04}},goals:[['home',1],['near',12],['left',22]]},
-  {id:'v4',map:'kivu',weather:'day',turn:'storm',mode:'elim',name:'Rain on the climb',text:'Clouds are gathering over the lake. Stay ahead of the last place.',o:{skill:[.82,.92],opt:{every:23}},goals:[['round',2],['place',2],['place',1]]},
+  {id:'v4',map:'kivu',weather:'day',turn:'storm',mode:'elim',name:'Rain on the climb',text:'Clouds are gathering over the lake. Stay ahead of the last place.',o:{skill:[.75,.89],opt:{every:25}},goals:[['round',2],['place',2],['place',1]]},
   {id:'v5',map:'kivu',weather:'golden',mode:'duel',name:'The eagle',text:'Kagoma has never lost on the lake road.',o:{field:['Kagoma'],skill:[.90,.90],traffic:4,onc:.3},goals:[['close',4],['place',1],['clean',1]]},
   {id:'n1',map:'kigali',weather:'night',mode:'rush',name:'Night shift',text:'Less light, less time, more traffic.',o:{traffic:18,onc:.5,opt:{pace:1.0}},goals:[['home',1],['near',14],['left',22]]},
   {id:'n2',map:'kigali',weather:'storm',mode:'drift',name:'Wet and sideways',text:'Rain makes it easy to slide and hard to stop.',o:{},goals:[['drift',700],['drift',1600],['score',3500]]},
