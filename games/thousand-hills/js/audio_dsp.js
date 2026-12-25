@@ -44,7 +44,7 @@ export class Engine{
       let xa=0,xb=0,flow=0,su=0;
       for(let c=0;c<C;c++){let p=ph-off[c];if(p<0)p+=1;
         if(p<last[c]){const j=.05+.22*(1-ld);amp[c]=base[c]*(1+r.w()*j)*(dead?.16:low+(1-low)*Math.pow(ld,.75));
-          if(this.lift>.06&&rpm>2300){if(this.burst<=0&&r.u()<this.lift*.26)this.burst=1+r.u()*4;if(this.burst>0){this.burst--;if(r.u()<.62){const u=r.u();this.pop(bank[c],this.lift*(.32+1.5*u*u*u))}}}
+          if(this.lift>.06&&rpm>2300){if(this.burst<=0&&r.u()<this.lift*.10)this.burst=1+r.u()*4;if(this.burst>0){this.burst--;if(r.u()<.62){const u=r.u();this.pop(bank[c],this.lift*(.42+1.9*u*u*u))}}}
           if(dead&&this.cutT>0&&r.u()<.035)this.pop(bank[c],.25+.35*r.u())}
         last[c]=p;
         if(p<.52){const u=p*TN,k=u|0,f=u-k,q=(LOADT[k]+(LOADT[k+1]-LOADT[k])*f)*ld+(IDLET[k]+(IDLET[k+1]-IDLET[k])*f)*(1-ld)*.8;if(bank[c])xb+=q*amp[c];else xa+=q*amp[c]}
