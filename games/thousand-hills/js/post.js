@@ -1,9 +1,9 @@
 // Film-style image pipeline: HDR scene, bloom, sun shafts, ambient occlusion, volumetric fog,
 // camera motion blur, depth of field, lens flare, ACES filmic tone mapping and grading.
 import {THREE,U,COMMON,clamp} from './core.js';
-// Every pass reads the scene through rd(): a pixel that is not a number would grow into a black blot in blur and bloom, so its neighbour takes its place.
+// Every pass reads the scene through rd(): a pixel that is not a number, or far below zero, would grow into a black blot in blur and bloom. Its neighbour takes its place, or zero.
 const RD=`bool bad(vec3 c){return any(isnan(c))||any(isinf(c))||!(dot(abs(c),vec3(1.))<2e5);}
-vec4 rd(sampler2D s,vec2 p){vec4 c=textureLod(s,p,0.);if(bad(c.rgb)){vec2 e=2.6/vec2(textureSize(s,0));c=textureLod(s,p+e,0.);if(bad(c.rgb))c=textureLod(s,p-e*1.7,0.);if(bad(c.rgb))c=vec4(0.,0.,0.,1.);}return c;}
+vec4 rd(sampler2D s,vec2 p){vec4 c=textureLod(s,p,0.);if(bad(c.rgb)){vec2 e=2.6/vec2(textureSize(s,0));c=textureLod(s,p+e,0.);if(bad(c.rgb))c=textureLod(s,p-e*1.7,0.);if(bad(c.rgb))c=vec4(0.,0.,0.,1.);}c.rgb=max(c.rgb,0.);return c;}
 `;
 const VS='varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
 export class Post{
