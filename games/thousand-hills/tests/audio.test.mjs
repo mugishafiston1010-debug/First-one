@@ -1,6 +1,6 @@
 // Sound checks without a browser: node tests/audio.test.mjs. Every sampled sound, the engine, traffic and squeal models, the score, and the
 // Sound class against a small stand-in for Web Audio. Nobody can listen here, so these are measurements: level, pitch, clicks, seams, timing.
-import {Engine,Traffic,Squeal,VKINDS} from '../js/audio_dsp.js';import {JOBS,build,order} from '../js/audio_synth.js';import {compose,FORMS,LAYERS,Music} from '../js/audio_music.js';import {Sound} from '../js/audio.js';
+import fs from 'fs';import {Engine,Traffic,Squeal,VKINDS} from '../js/audio_dsp.js';import {JOBS,build,order} from '../js/audio_synth.js';import {compose,FORMS,LAYERS,Music} from '../js/audio_music.js';import {Sound,CUES} from '../js/audio.js';
 let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++},db=x=>20*Math.log10(x+1e-12),SR=48000;
 const run=(m,T,f,chs)=>{const n=Math.round(T*SR/128)*128,O=Array.from({length:chs},()=>new Float32Array(n));for(let i=0;i<n;i+=128)m.process(...O.map(o=>o.subarray(i,i+128)),128,f(i/SR));return O};
 const rms=(x,a=0,b=x.length)=>{let s=0;for(let i=a;i<b;i++)s+=x[i]*x[i];return Math.sqrt(s/(b-a))},peak=x=>x.reduce((m,v)=>Math.max(m,Math.abs(v)),0);
@@ -35,4 +35,8 @@ const t0=performance.now();
   // beat timing: all notes of the music sit on the grid within 5 ms
   const mu=new Music(new C,()=>null,node({}),node({}),node({}));const times=[];mu.hit=(q,t)=>{if(q[2]=='kick')times.push(t)};mu.set('race',1);for(let i=0;i<60*30;i++)mu.tick(i/60);const q=60/130;let err=0;for(const t of times){const b=(t-times[0])/q;err=Math.max(err,Math.abs(b-Math.round(b))*q)}ok(times.length>50&&err<.006,`${times.length} kicks in 30 s, at most ${(err*1000).toFixed(1)} ms off the beat`);
   mu.set('final',1);const b0=mu.bar,f=mu.form;for(let i=1800;i<1800+60*3;i++)mu.tick(i/60);ok(f=='race'&&mu.form=='final','the final lap enters at a bar line')}
+{ // every event sound and every call the game sends must be known here
+  const M=fs.readFileSync(new URL('../js/main.js',import.meta.url),'utf8'),sent=new Set(),own=new Set(['combo','thunder','shift']);for(const m of M.matchAll(/\.cue\?\.\(((?:[^()]|\([^()]*\))*)\)/g)){const a=m[1].split(/,(?![^?]*:)/)[0].replace(/[^?:(),]*==\s*'[^']*'/g,'');for(const q of a.matchAll(/'(\w+)'/g))sent.add(q[1])}
+  const lost=[...sent].filter(k=>!CUES[k]&&!own.has(k));ok(sent.size>=12&&!lost.length,`the game sends ${sent.size} different cues, all known ${lost.join()}`);
+  const calls=new Set([...M.matchAll(/(?:\bsound|\bS0)\??\.(\w+)\??\.?\(/g)].map(m=>m[1])),none=[...calls].filter(k=>typeof Sound.prototype[k]!='function');ok(calls.size>=8&&!none.length,`it calls ${[...calls].join(', ')}: all there ${none.join()}`)}
 console.log(`${((performance.now()-t0)/1000).toFixed(1)} s`);process.exit(bad?1:0);
