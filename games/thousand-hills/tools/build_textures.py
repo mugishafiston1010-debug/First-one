@@ -154,13 +154,8 @@ save(at[...,:3],'leaves.webp',86); Image.fromarray((at[...,3]*255).astype(np.uin
 B=EZ+'lib/assets/bark/'; bk=[tone(im(B+'oak_color_1k.jpg',512),(.33,.28,.215),.7),tone(im(B+'willow_color_1k.jpg',512),(.52,.46,.38),.8),tone(im(B+'pine_color_1k.jpg',512),(.34,.25,.19),.7),tone(im(B+'willow_color_1k.jpg',512),(.36,.36,.17),.5)]
 bn=[im(B+f'{k}_normal_1k.jpg',512) for k in('oak','willow','pine','willow')]; save(np.vstack(bk),'bark.webp',80); save(np.vstack(bn),'bark_n.webp',78)
 Image.open(D+'/bab/waternormals.jpg').resize((512,512),Image.LANCZOS).save(f'{O}/water_n.webp',quality=86)
-# ---- car: paint flake normal, tyre tread, mechanical, plate, dash
+# ---- car: paint flake normal, tyre tread (plates and lettering are drawn in js/cars.js)
 C=D+'/car/'; 
 for i,n,o in((7,256,'flake'),(12,None,'tread')): (Image.open(f'{C}t{i}.png').convert('RGB') if n is None else Image.open(f'{C}t{i}.png').convert('RGB').resize((n,n))).save(f'{O}/{o}.webp',quality=92)
-f='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-P=Image.new('RGB',(512,128),(236,238,240)); q=ImageDraw.Draw(P); q.rounded_rectangle((6,6,505,121),14,outline=(20,22,26),width=6)
-try: ft=ImageFont.truetype(f,74)
-except Exception: ft=ImageFont.load_default(74)
-q.text((256,64),'KIVU 1000',fill=(20,22,26),font=ft,anchor='mm'); P.save(f'{O}/plate.webp',quality=90)
 Image.fromarray(np.hstack([np.round(np.clip(l,0,1)*255).astype(np.uint8)[:512,:512] for l in al]+[np.repeat(np.round(np.clip(al_*2.2,0,1)*255).astype(np.uint8)[:512,:512,None],3,2)])).save(D+'/chk1.png')
 c=at.copy(); c=c[...,:3]*c[...,3:]+(1-c[...,3:])*np.array([.35,.35,.5]); Image.fromarray((c*255).astype(np.uint8)).save(D+'/chk2.png')
