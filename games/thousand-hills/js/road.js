@@ -93,7 +93,7 @@ export class Road{
     // posts, in blocks so far ones are culled
     const pg=new THREE.BoxGeometry(.10,.92,.13);const M=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),one=new THREE.Vector3(1,1,1);
     for(let a=0;a<posts.length;a+=80){const b=posts.slice(a,a+80),im=new THREE.InstancedMesh(pg,this.railMat,b.length);b.forEach((p,i)=>im.setMatrixAt(i,M.compose(new THREE.Vector3(p[0],p[1],p[2]),q.setFromAxisAngle(Y,p[3]),one)));im.computeBoundingSphere();im.castShadow=im.receiveShadow=true;this.group.add(im)}
-    this.chevrons(chev);this.gantry();if(!place.map.city){this.bridge();this.houses();this.poles();this.boats()}}
+    this.chevrons(chev);this.gantry();if(!place.map.city){this.bridge();this.poles();this.boats()}}
   /** Painted walls, stone walls, parapets, kerbs and houses share one procedural masonry material. */
   wallMaterial(){return fx(new THREE.MeshStandardMaterial({roughness:.9,vertexColors:true}),{key:'wall'+this.Q.det,vp:'attribute float aK;varying float vK;varying vec2 vU;varying vec3 vNw;',v:[['begin_vertex','vK=aK;vU=uv;vNw=normal;']],fp:'varying float vK;varying vec2 vU;varying vec3 vNw;vec3 wBump;'+VOR,f:[['map_fragment',/*glsl*/`
       vec3 n1=texture2D(uNoise,vU*vec2(.11,.17)).rgb,n2=texture2D(uNoise,vU*.47+.2).rgb;vec3 col=vec3(.5);float rg=.9;wBump=vec3(0.);float em=0.;int K=int(vK+.5);float dst=length(vWP-cameraPosition);
