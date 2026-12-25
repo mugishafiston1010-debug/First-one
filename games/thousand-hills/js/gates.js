@@ -1,0 +1,29 @@
+// Event markers on the road: flags and a painted band at each checkpoint, arrow boards round the drift bends.
+import {THREE,fx} from './core.js';
+const canvas=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
+const chevron=(x,cx,cy,w,h,t)=>{x.beginPath();x.moveTo(cx-w,cy+h);x.lineTo(cx,cy);x.lineTo(cx+w,cy+h);x.lineTo(cx+w,cy+h+t);x.lineTo(cx,cy+t);x.lineTo(cx-w,cy+h+t);x.closePath();x.fill()};
+const GLOW=[['emissivemap_fragment','totalEmissiveRadiance+=diffuseColor.rgb*(.03+.42*uNight);']],BOARDS=30;
+export class Gates{
+  constructor(scene,track){this.t=track;const g=this.g=new THREE.Group();scene.add(g);g.visible=false;this.m=new THREE.Matrix4();this.q=new THREE.Quaternion();this.e=new THREE.Euler();this.v=new THREE.Vector3();this.one=new THREE.Vector3(1,1,1);
+    // a tall feather flag: curved leading edge, waving slightly
+    const cloth=canvas(128,512,(x,w,h)=>{x.fillStyle='#fad201';x.fillRect(0,0,w,h);x.fillStyle='#fff';for(let i=0;i<4;i++)chevron(x,64,60+i*92,70,44,34);x.fillStyle='#0b2a3a';x.fillRect(0,430,w,82)});
+    const P=[],U=[],I=[],n=10;for(let i=0;i<=n;i++){const f=i/n,y=.75+f*3.85,b=Math.sin(Math.min(1,f*1.06)*Math.PI*.5),w=.92*Math.sqrt(Math.max(0,1-Math.pow(f,5)));P.push(.05+.10*b*f,y,0,.05+.10*b*f+w,y-.35*f*f,0);U.push(0,f,1,f)}for(let i=0;i<n;i++){const a=i*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}
+    const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));fg.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));fg.setIndex(I);fg.computeVertexNormals();
+    this.flag=new THREE.InstancedMesh(fg,fx(new THREE.MeshStandardMaterial({map:cloth,roughness:.75,side:THREE.DoubleSide}),{key:'gateflag',v:[['begin_vertex','{float k=uv.x*(.4+uv.y);float ph=uTime*5.+instanceMatrix[3].x*.7+uv.y*3.;transformed.z+=sin(ph)*.13*k*uWind;}']],vp:'uniform float uTime,uWind;',f:GLOW}),4);
+    this.pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.022,.034,4.7,6).translate(0,2.35,0),fx(new THREE.MeshStandardMaterial({color:0xd8dcdf,roughness:.35,metalness:.6}),{key:'gatepole'}),4);
+    // painted band across the road: chevrons for a checkpoint, squares for the finish
+    const band=canvas(512,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='rgba(250,210,1,.92)';for(let i=0;i<8;i++)chevron(x,32+i*64,2,26,24,18);x.fillRect(0,54,w,7)}),chk=canvas(512,64,(x,w,h)=>{for(let i=0;i<32;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'rgba(245,245,245,.95)':'rgba(14,16,18,.95)';x.fillRect(i*16,j*16,16,16)}});this.maps=[band,chk];
+    this.bands=[0,1].map(()=>{const b=new THREE.BufferGeometry(),A=[],C=[],D=[];for(let i=0;i<=6;i++){A.push(0,0,0,0,0,0);C.push(i/6,0,i/6,1);if(i<6){const a=i*2;D.push(a,a+2,a+1,a+1,a+2,a+3)}}b.setAttribute('position',new THREE.Float32BufferAttribute(A,3));b.setAttribute('normal',new THREE.Float32BufferAttribute(A.map((_,i)=>i%3==1?1:0),3));b.setAttribute('uv',new THREE.Float32BufferAttribute(C,2));b.setIndex(D);const m=new THREE.Mesh(b,fx(new THREE.MeshStandardMaterial({map:band,transparent:true,depthWrite:false,roughness:.7,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),{key:'gateband',f:GLOW}));m.frustumCulled=false;m.renderOrder=1;return m});
+    const arrow=canvas(128,128,(x,w,h)=>{x.fillStyle='#fad201';x.fillRect(0,0,w,h);x.fillStyle='#101418';x.save();x.translate(64,64);x.rotate(Math.PI/2);chevron(x,0,-34,46,40,28);x.restore();x.lineWidth=6;x.strokeStyle='#101418';x.strokeRect(3,3,w-6,h-6)});
+    this.board=new THREE.InstancedMesh(new THREE.PlaneGeometry(.95,.95).translate(0,.95,0),fx(new THREE.MeshStandardMaterial({map:arrow,roughness:.5,side:THREE.DoubleSide}),{key:'gateboard',f:GLOW}),BOARDS);this.post=new THREE.InstancedMesh(new THREE.BoxGeometry(.06,.6,.06).translate(0,.24,-.05),this.pole.material,BOARDS);
+    for(const o of[this.flag,this.pole,this.board,this.post]){o.frustumCulled=false;o.castShadow=o!==this.post;o.count=0}g.add(this.flag,this.pole,...this.bands,this.board,this.post);this.at=''}
+  put(o,i,s,lat,yaw,mir=1){const p=this.t.pose(s,lat,this._p??={});this.e.set(0,p.yaw+yaw,0);this.q.setFromEuler(this.e);this.m.compose(this.v.set(p.x,p.y,p.z),this.q,this.one);if(mir<0)for(let k=0;k<3;k++)this.m.elements[k]*=-1;o.setMatrixAt(i,this.m)}
+  band(i,s,fin){const m=this.bands[i];m.visible=s!=null;if(s==null)return;const A=m.geometry.attributes.position,p=this._p??={},h=fin?1.3:1.6;for(let k=0;k<=6;k++){const l=-6+k*2;this.t.pose(s-h,l,p);A.setXYZ(k*2,p.x,p.y+.035,p.z);this.t.pose(s+h,l,p);A.setXYZ(k*2+1,p.x,p.y+.035,p.z)}A.needsUpdate=true;m.material.map=this.maps[fin?1:0]}
+  /** Moves the markers when the race reaches the next one. Nothing is rebuilt in between. */
+  update(R){const key=R.gates?'g'+R.gate:R.zones?'z'+R.zi:'';if(key==this.at&&R==this.R)return;this.at=key;this.R=R;this.g.visible=!!key;if(!key)return;const E=8.95;let n=0,b=0;
+    const pair=s=>{for(const d of[-1,1]){this.put(this.flag,n,s,d*E,Math.PI,d);this.put(this.pole,n,s,d*E,0);n++}};
+    if(R.gates){for(let i=0;i<2;i++){const g=R.gates[R.gate+i];if(g)pair(g.s);this.band(i,g?.s??null,g?.end)}}
+    else{const z=R.zones[R.zi];if(z){pair(z.a);pair(z.b);this.band(0,z.a);this.band(1,z.b,true);const L=Math.max(10,(z.b-z.a-20)/BOARDS);for(let s=z.a+10;s<z.b-6&&b<BOARDS;s+=L){const k=this.t.val(this.t.k,s),d=Math.abs(k)>.002?Math.sign(k):z.dir;if(Math.abs(k)<1/320)continue;this.put(this.board,b,s,-d*(E+.1),Math.PI+d*.5,d);this.put(this.post,b,s,-d*(E+.1),Math.PI+d*.5);b++}}else for(const i of[0,1])this.band(i,null)}
+    this.flag.count=this.pole.count=n;this.board.count=this.post.count=b;for(const o of[this.flag,this.pole,this.board,this.post])o.instanceMatrix.needsUpdate=true}
+  hide(){this.g.visible=false;this.at='';this.R=null}
+}
