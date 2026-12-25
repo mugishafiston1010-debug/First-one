@@ -33,10 +33,10 @@ export class Weather{
     this.sky=new THREE.HemisphereLight(0,0,1);this.sky.layers.enable(LAYER_REFLECT);sc.add(this.sky);
     this.life=new Life(sc,Q,game)}
   /** Soft light from the sky. The low tier has no lit mist in the air, so rain gets a little more light there. */
-  fill(f,wet=0,m=1){const k=m*(this.n?1:1+.7*wet),s=this.sky;s.color.setRGB(f[0]*k,f[1]*k,f[2]*k);const g=(f[0]+f[1]+f[2])/3*k;s.groundColor.setRGB(g*.46,g*.38,g*.27)}
+  fill(f,wet=0,m=1){const k=m*(this.n?1:1+1.9*wet),s=this.sky;s.color.setRGB(f[0]*k,f[1]*k,f[2]*k);const g=(f[0]+f[1]+f[2])/3*k;s.groundColor.setRGB(g*.46,g*.38,g*.27)}
   /** Called after Game.setWeather: the look of the air for this time of day. */
   set(n){this.bl=null;this.name=n;this.air(AIR[n]);this.gain=U.uSkyGain.value;const G=this.g,L=G.looks[n],mb=bright(n);this.env=this.scene.environmentIntensity=L.env*mb[1];U.uSunCol.value.setRGB(...G.skyInfo[L.sky].direct.map(v=>v*L.sun*mb[0]));G.sun.color.copy(U.uSunCol.value);this.fill(L.fill,L.wet,mb[1]);const s=U.uSunDir.value;U.uSkyS.value.y=Math.atan2(s.x,-s.z)/(2*Math.PI)+.5;this.f=0;this.next=5+Math.random()*6;this.wet(U.uWet.value);this.life.set(n)}
-  air(a){const y=place.map.city?26:0;U.uMist.value.set(a.mist[0],a.mist[1]+y,a.mist[2],a.mist[3]);U.uFog.value.set(...a.fog,a.blue);U.uCloud.value.x=this.n?a.cloud:0;U.uCloud.value.w=1/4100}
+  air(a){AIR.storm.fog[0]=this.Q.vol?.00036:.00095;/* without lit mist the low tier needs thicker plain haze */const y=place.map.city?26:0;U.uMist.value.set(a.mist[0],a.mist[1]+y,a.mist[2],a.mist[3]);U.uFog.value.set(...a.fog,a.blue);U.uCloud.value.x=this.n?a.cloud:0;U.uCloud.value.w=1/4100}
   wet(w){const on=w>.03;this.rain.visible=on;this.uAmt.value=sstep(.02,1,w);if(this.spl)this.spl.visible=on;if(this.veil)this.veil.visible=on}
   /** One stroke of lightning `d` metres away: light in the whole scene, a bolt in the sky, then thunder. */
   strike(d=700+Math.random()*3200){const c=this.g.cam.position,f=this._d??=new THREE.Vector3();this.g.cam.getWorldDirection(f);const a=Math.atan2(f.x,f.z)+(Math.random()-.5)*1.7,X=c.x+Math.sin(a)*d,Z=c.z+Math.cos(a)*d;this.st=0;this.pw=clamp(1.25-d/4800,.35,1);this.g.sound?.cue?.('thunder',d);
