@@ -18,8 +18,12 @@ uniform samplerCube uCube;uniform float uCubeOn,uCubeL;uniform sampler2D uBake,u
 ${PAL}${LOOK}
 vec3 c2w(vec3 d){float s=sin(vO.w),c=cos(vO.w);return vec3(c*d.x+s*d.z,d.y,-s*d.x+c*d.z);}
 vec3 w2c(vec3 d){float s=sin(vO.w),c=cos(vO.w);return vec3(c*d.x-s*d.z,d.y,s*d.x+c*d.z);}
-vec3 c2v(vec3 d){return mat3(viewMatrix)*c2w(d);}
-float ao1=1.,peel=0.,coat=1.,wetK=0.;vec3 glow=vec3(0.);
+vec3 c2v(vec3 d){
+#ifdef CAR_WHEEL
+float c=cos(vF.x),s=sin(vF.x);d=vec3(d.x,c*d.y-s*d.z,s*d.y+c*d.z); // the wheel has turned since its patterns were drawn
+#endif
+return mat3(viewMatrix)*c2w(d);}
+float ao1=1.,coat=1.,env1=1.;vec3 glow=vec3(0.);
 // the pair of car axes a patch of skin faces, for patterns that have no texture layout
 void plane(vec3 n,out vec3 a,out vec3 b){vec3 k=abs(n);if(k.y>k.x&&k.y>k.z){a=vec3(1.,0.,0.);b=vec3(0.,0.,1.);}else if(k.x>k.z){a=vec3(0.,0.,1.);b=vec3(0.,1.,0.);}else{a=vec3(1.,0.,0.);b=vec3(0.,1.,0.);}}
 vec3 bump(vec3 n,float h){vec3 p=-vViewPosition,x=dFdx(p),y=dFdy(p);vec3 r1=cross(y,n),r2=cross(n,x);float d=dot(x,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*n-g);}
@@ -31,7 +35,7 @@ vec3 drops(vec2 p,float sz,float px,vec2 st){vec3 o=vec3(0.);for(int k=0;k<2;k++
 vec3 fire(float h){return vec3(1.,.22,.03)*smoothstep(.12,1.,h)*7.*h+vec3(1.,.55,.2)*smoothstep(.7,1.2,h)*4.;}
 `;
 const SURF=/*glsl*/`
-{int id=int(vI.x+.5),car=int(vS.x+.5);vec3 bk=vI.y>.5?texture2D(uBake,vU).rgb:vec3(1.);ao1=vA*bk.r;float gap=bk.g*bk.g*.024;vec3 nl=normalize(vNl);vec3 fwp=fwidth(vP);float px=length(fwp)*.7,dist=length(vViewPosition);
+{int id=int(vI.x+.5),car=int(vS.x+.5);vec3 bk=vI.z>.5?texture2D(uBake,vU).rgb:vec3(1.);ao1=vA*bk.r;float gap=bk.g*bk.g*.024;vec3 nl=normalize(vNl);vec3 fwp=fwidth(vP);float px=length(fwp)*.7,dist=length(vViewPosition);
 vec3 V=normalize(vViewPosition);float nv=clamp(dot(normal,V),0.,1.);vec3 ax,ay;plane(nl,ax,ay);vec2 pp=vec2(dot(vP,ax),dot(vP,ay));vec3 vx=c2v(ax),vy=c2v(ay);float n1=texture2D(uNoise,vP.zy*.9+vP.x*.37).g,n2=texture2D(uNoise,vP.zy*3.7+vP.xz*2.1).b;
 #ifdef CAR_PAINT
 vec3 col=vC;float lum=dot(vC,vec3(.3,.6,.1)),solid=smoothstep(.30,.55,lum);float met=mix(.60,.10,solid),rg=mix(.40,.46,solid);coat=1.;
@@ -50,8 +54,8 @@ else{
     col=mix(col,mc,m);met=mix(met,.05,max(m,step(.61,solid)));}
   float fl=pow(1.-nv,1.6);col*=mix(vec3(1.),mix(vec3(.50,.56,.86),vec3(.86,.90,1.),solid),fl); // metallic paint darkens and cools towards the edges
 #ifdef CAR_HQ
-  float near=smoothstep(9.,2.5,dist);if(near>0.){vec3 f=texture2D(uFlake,pp*9.).rgb*2.-1.;normal=normalize(normal+(vx*f.x+vy*f.y)*.34*near*(1.-solid)*step(car>0?.2:0.,1.-solid));rg=mix(rg,.30,near*(1.-solid));}
-  vec2 op=vec2(texture2D(uNoise,pp*7.).b,texture2D(uNoise,pp*7.+.37).b)-.5;peel=smoothstep(7.,1.5,dist)*.010;clearcoatNormal=normalize(clearcoatNormal+(vx*op.x+vy*op.y)*peel);
+  float near=smoothstep(.0045,.0010,px);if(near>0.){vec3 f=texture2D(uFlake,pp*9.).rgb*2.-1.;normal=normalize(normal+(vx*f.x+vy*f.y)*.30*near*(1.-solid)*step(car>0?.2:0.,1.-solid));rg=mix(rg,.30,near*(1.-solid));}
+  vec2 op=vec2(texture2D(uNoise,pp*2.6).b,texture2D(uNoise,pp*2.6+.37).b)-.5;clearcoatNormal=normalize(clearcoatNormal+(vx*op.x+vy*op.y)*smoothstep(7.,1.5,dist)*.006);
 #endif
 }
 diffuseColor.rgb=col;metalnessFactor=met;roughnessFactor=rg;
@@ -70,7 +74,7 @@ else if(id==8){vec3 vl=w2c(normalize(vWP-cameraPosition));vec2 q=vP.xy,vd=vl.xy/
 else if(id==20){vec2 q=pp/.0045;vec2 i=floor(q);float t=mod(i.x+i.y,4.)<2.?1.:0.;vec2 f=fract(q)-.5;float k=smoothstep(.0035,.0009,px);col=mix(vec3(.019),mix(vec3(.010),vec3(.034),t),k);normal=normalize(normal+(t>.5?vx*f.x:vy*f.y)*.55*k);rg=.24;}
 else if(id==9){float d=clamp((vP.z+1.90)*8.,0.,1.);col=mix(col,mix(vec3(.30,.20,.10),vec3(.12,.14,.30),smoothstep(.25,.6,d)),smoothstep(.04,.3,d)*.8);rg=mix(.24,.5,d)+.1*n2;if(nl.z>.2||length(vec2((abs(vP.x)-.155)/1.25,(vP.y-.70)/.92))<.049){col*=.25;rg=.8;}}
 else if(id==12){vec3 t=texture2D(uDash,vU).rgb;glow=t*t*(uNight>.3?.55:2.6);}
-else if(id==13||id==14){float c=vS.x;vec2 q=vec2(vU.x,vU.y);vec2 u=vec2(mod(c,2.)*.5+q.x*.5,(floor(c*.5)+q.y)*.1075);vec2 e=vec2(0.,.0011);float t=texture2D(uSign,u).r,h=texture2D(uSign,u+e).r-texture2D(uSign,u-e).r;col=mix(pl.rgb,vec3(.012),t);if(id==14)glow=pl.rgb*(1.-t)*vF.y*.05*smoothstep(-.1,.5,1.-abs(q.x-.5));else col=mix(col,col*.8,.0);normal=normalize(normal+c2v(vec3(0.,1.,0.))*h*.8*smoothstep(8.,2.,dist));}
+else if(id==13||id==14){float c=vS.x;vec2 q=vec2(vU.x,vU.y);vec2 u=vec2(mod(c,2.)*.5+q.x*.5,(floor(c*.5)+q.y)*.1075);vec2 e=vec2(0.,.0011);float t=texture2D(uSign,u).r,h=texture2D(uSign,u+e).r-texture2D(uSign,u-e).r;col=mix(pl.rgb,vec3(.012),t);if(id==14)glow=pl.rgb*(1.-t)*vF.y*.05*smoothstep(-.1,.5,1.-abs(q.x-.5));else col=mix(col,col*.8,.0);normal=normalize(normal+c2v(vec3(0.,1.,0.))*h*.35*smoothstep(4.5,1.5,dist));}
 else if(id==15){col=SUITC[car];float b=abs(abs(vP.x)-.075-.05*clamp(.62-vP.y,0.,.4))-.022;if(nl.z>.05&&vP.z>.40&&vP.z<.75&&vP.y>.33&&abs(vP.x)<.16&&b<0.)col=ACC[car]*.8;else{float s=abs(abs(vP.x)-.19);if(vP.z<.7&&s<.012&&vP.y>.5)col=ACC[car]*.7;}float g=h12(floor(pp*700.));col*=.8+.4*mix(.5,g,smoothstep(.002,.0007,px));normal=bump(normal,(n2-.5)*.004);rg=.88;}
 else if(id==16){col=mix(vec3(.02),SUITC[car],.25);normal=bump(normal,(texture2D(uNoise,pp*16.).b)*.0006*smoothstep(2.,.6,dist));}
 else if(id==17){vec3 q=vP-vec3(0.,.925,.365);float az=atan(q.x,-q.z)/6.2831853,y=(q.y-.012)/.050;col=HELC[car];float w=max(px,.0008)*30.;if(y>0.&&y<1.&&q.z<.075)col=mix(vec3(.012),mix(ACC[car],SUITC[car]*2.,step(.5,0.)),imigongo(vec2(az*14.,y),w));else if((y>-.18&&y<-.06||y>1.06&&y<1.18)&&q.z<.075)col=ACC[car];rg=.14;}
@@ -94,14 +98,12 @@ else if(id==45){vec2 u=vec2(1.-fract(vU.x*2.),.336+(1.-vU.y)*.106);float t=textu
 ao1*=mix(.25,1.,smoothstep(-.004,.13,vH));if((id==44||id==45)&&uWet>0.){col*=.6;rg=mix(rg,.22,.75);}
 #endif
 diffuseColor.rgb=col;metalnessFactor=met;roughnessFactor=rg;
-#ifdef CAR_CABIN
-ao1*=.85;
-#endif
+if(id==4||id==5||id==10||id==11||(id>14&&id<20)){ao1*=.62;env1=.22;} // lit through tinted glass, and what it mirrors is the cabin itself
 #endif
 #ifndef CAR_WHEEL
 if(id<4||id==8||id==20){ // road dust: low on the body, behind the wheels and on the tail
   float y=vP.y,lo=smoothstep(.62,.10,y),b=0.;for(int i=0;i<2;i++){float wz=i==0?1.486:-1.314;float d=wz-vP.z;b=max(b,smoothstep(.22,.45,d)*smoothstep(1.25,.45,d)*smoothstep(.85,.15,y));}b*=smoothstep(.75,1.,abs(vP.x));float tl=smoothstep(-1.55,-1.85,vP.z)*smoothstep(1.0,.25,y);
-  float a=clamp((lo*lo*.55+b*.75+tl*.42)*(.35+1.1*n1)*vS.w,0.,.8);a*=1.-.65*uWet;a*=1.-.5*smoothstep(.3,.9,nl.y);a+=.10*vS.w*(1.-uWet)*smoothstep(.0045,.0022,gap);
+  float a=clamp((lo*lo*.55+b*.75+tl*.42)*(.35+1.1*n1)*vS.w,0.,.8);if(id>0)a*=(id==8?.15:.75)*smoothstep(.30,.75,n1*.6+n2*.5);a*=(1.-.65*uWet)*(1.-.5*smoothstep(.3,.9,nl.y));a+=.10*vS.w*(1.-uWet)*smoothstep(.0045,.0022,gap);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.165,.078,.040)*(.8+.4*n2),a);metalnessFactor*=1.-a;roughnessFactor=mix(roughnessFactor,.92,a);coat*=1.-a*.92;}
 #endif
 #ifdef CAR_HQ
@@ -118,8 +120,8 @@ if(uWet>0.)coat=mix(coat,1.,.5*uWet);
 if(vS.y>.5)ao1=pow(ao1,.72);}`;
 const IBL=/*glsl*/`{vec3 rv=reflectVec;float shade=1.;if(rv.y<-.02){ // reflections of the road: aimed at the right spot, and dark where the car itself shades it
 float t=max(vWP.y-vO.y,.02)/-rv.y;vec3 h=vWP+rv*t-vO.xyz;vec2 q=w2c(h).xz;vec2 u=vec2((q.x+1.7)/3.4,(q.y+3.)/6.4);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)shade=mix(1.,texture2D(uUnder,u).r,smoothstep(3.,.4,t));if(t<30.)rv=normalize(h-vec3(0.,.85,0.));}
-if(uCubeOn>.5)return textureLod(uCube,rv,pow(roughness,.72)*uCubeL).rgb*envMapIntensity*shade;
-vec4 envMapColor=textureLod(envMap,envMapRotation*reflectVec,roughnessToMip(roughness));return envMapColor.rgb*envMapIntensity*shade;}`;
+if(uCubeOn>.5)return textureLod(uCube,rv,pow(roughness,.72)*uCubeL).rgb*envMapIntensity*shade*env1;
+shade*=mix(.38,1.,smoothstep(-.04,.30,reflectVec.y));vec4 envMapColor=textureLod(envMap,envMapRotation*reflectVec,roughnessToMip(roughness));return envMapColor.rgb*envMapIntensity*shade*env1;}`;
 const ENV_RE=/vec4 envMapColor = textureLod\( envMap, envMapRotation \* reflectVec, roughnessToMip\( roughness \) \);\s*return envMapColor.rgb \* envMapIntensity;/;
 const VERT=GL.replace(/;flat varying vec4 vI/,';flat varying vec4 vI')+/*glsl*/`
 attribute vec4 aM,aF,aS;attribute vec3 aC;flat varying vec4 vF;uniform vec4 uArm[5];
@@ -165,7 +167,7 @@ reflectedLight.directSpecular+=rimLight(geometryNormal,geometryViewDir,directLig
 /** Windows, lamp covers: see-through, but what they reflect stays at full strength. */
 function glassMat(u,hq){const m=new THREE.MeshPhysicalMaterial({color:0,roughness:.02,metalness:0,ior:1.52,transparent:true,depthWrite:false,envMapIntensity:1,...KEEP});
   fx(m,{key:'car_glass'+hq,u,vp:(hq?'#define CAR_HQ\n':'')+VERT,v:[['beginnormal_vertex',VPOS],['begin_vertex','transformed=cP;']],fp:(hq?'#define CAR_HQ\n':'')+'flat varying vec4 vF;'+FRAG,f:[['clearcoat_normal_fragment_maps',`
-{vec3 bk=vI.y>.5?texture2D(uBake,vU).rgb:vec3(1.);float gap=bk.g*bk.g*.024,px=length(fwidth(vP))*.7;ao1=vA*bk.r;vec3 nl=normalize(vNl),ax,ay;plane(nl,ax,ay);vec2 pp=vec2(dot(vP,ax),dot(vP,ay));
+{vec3 bk=vI.z>.5?texture2D(uBake,vU).rgb:vec3(1.);float gap=bk.g*bk.g*.024,px=length(fwidth(vP))*.7;ao1=vA*bk.r;vec3 nl=normalize(vNl),ax,ay;plane(nl,ax,ay);vec2 pp=vec2(dot(vP,ax),dot(vP,ay));
 float al=.44;vec3 tint=vec3(.004,.007,.007);if(vP.z>.05&&nl.z>.05&&abs(vP.x)<.9){al=.20+.62*smoothstep(1.06,1.11,vP.y);}else if(nl.z<-.05&&vP.z<-.4)al=.66;else if(nl.y>.8)al=.72;
 if(vI.x>50.5&&vI.x<51.5){al=.03;}else if(vI.x>51.5){al=.30;tint=vec3(.055,.0015,.001);glow=vec3(1.,.02,.01)*(vF.y*.05+vF.x*.55);}
 else{vec2 q=pp/.0075;float d=length(fract(q+vec2(step(1.,mod(q.y,2.))*.5,0.))-.5);float b=smoothstep(.016,.0145,gap)+(1.-smoothstep(.0145,.0215,gap))*0.+step(gap,.0215)*smoothstep(.5,.35,d*mix(.8,2.2,smoothstep(.0155,.0215,gap)));al=mix(al,1.,clamp(b,0.,1.)*smoothstep(.012,.005,px)*.96);}

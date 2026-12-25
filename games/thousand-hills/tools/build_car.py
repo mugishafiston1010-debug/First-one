@@ -97,8 +97,11 @@ new.append(tube(np.c_[np.linspace(.88,1.0,9),np.linspace(.42,.415,9),[zr(np.arra
 # side intake ahead of the rear wheel
 sd=poly([(-.665,.845),(-.80,.862),(-.852,.795),(-.815,.675),(-.735,.625),(-.70,.70)],.014);vent(['BodyRearPanelsColor1'],sd,[2,1],lambda q:(q[:,0]>.9)&(q[:,2]>-1.0),unit(np.array([-1,0,.45])),.06,mat=GRILLE)
 # grooves drawn on the skin: bonnet, boot, fuel flap (baked as panel gaps)
-G=[];ln=lambda P,n=300:np.stack([np.interp(np.linspace(0,1,n),np.linspace(0,1,len(P)),np.asarray(P,float)[:,k]) for k in range(len(P[0]))],1)
-def groove(M,P,ax,k,side):t=side(M.V);q=ln(P);V=M.V[t];_,i=cKDTree(V[:,ax]).query(q,k=4);w=np.zeros((len(q),3));w[:,ax]=q;w[:,k]=V[i][:,:,k].mean(1);G.append(w)
+G=[];ln=lambda P,n=1500:np.stack([np.interp(np.linspace(0,1,n),np.linspace(0,1,len(P)),np.asarray(P,float)[:,k]) for k in range(len(P[0]))],1)
+def groove(M,P,ax,k,side):G.append((ln(P),ax,k,side))
+def laid(P_,g):
+    """Drop a drawn line onto the skin: the outermost painted texel under each of its points."""
+    q,ax,k,side=g;T=P_[side(P_)];_,i=cKDTree(T[:,ax]).query(q,k=6);w=np.zeros((len(q),3));w[:,ax]=q;h=T[i][:,:,k];w[:,k]=h[np.arange(len(q)),abs(h).argmax(1)];return w
 H=body['BodyHood'];groove(H,[(.392,.592),(.30,.566),(.15,.552),(0,.548)],XY,2,lambda v:v[:,2]>2);groove(H,[(1.0,.742),(1.04,.752),(1.09,.752)],XY,2,lambda v:v[:,2]>1.6)
 R0=body['BodyRearPanelsColor1'];groove(R0,[(1.03,.74),(1.07,.745),(1.115,.74)],XY,2,lambda v:v[:,2]<-1.3);groove(R0,[(0,.872),(.55,.872),(.80,.885),(.93,.93)],XY,2,lambda v:v[:,2]<-1.4)
 a=np.linspace(0,2*np.pi,60);groove(R0,np.c_[-1.08+.062*np.cos(a),.875+.045*np.sin(a)],[2,1],0,lambda v:v[:,0]>.95)
@@ -248,7 +251,7 @@ for nme,M in body.items():
     if not np.isin(kk,(PAINT,DARK,GLASS)).any():continue
     M=M.pick(np.isin(kk,(PAINT,DARK,GLASS)));_,j=np.unique(np.round(M.V,5),axis=0,return_inverse=True);j=j.reshape(-1);E=np.vstack([M.F[:,[0,1]],M.F[:,[1,2]],M.F[:,[2,0]]]);J=np.sort(j[E],1);_,i,c=np.unique(J,axis=0,return_index=True,return_counts=True);E=E[i[c==1]];a,b=M.V[E[:,0]],M.V[E[:,1]];q=~((abs(a[:,0])<1e-4)&(abs(b[:,0])<1e-4));a,b=a[q],b[q]
     for s in np.linspace(0,1,9)[:-1]:S0.append(a+(b-a)*s)
-S0=np.vstack(S0);cu=np.vstack(CUTS);S0=S0[cKDTree(cu).query(S0)[0]>.006];y,x,Pp,Nn,t=texels(TEX);d=np.minimum(cKDTree(S0).query(Pp,distance_upper_bound=.03)[0],cKDTree(np.vstack(G)).query(Pp,distance_upper_bound=.03)[0]);kt=k[t];d=np.where((kt<2)|(kt==GLASS),np.minimum(d,.024),.024)
+S0=np.vstack(S0);cu=np.vstack(CUTS);S0=S0[cKDTree(cu).query(S0)[0]>.006];y,x,Pp,Nn,t=texels(TEX);d=np.minimum(cKDTree(S0).query(Pp,distance_upper_bound=.03)[0],cKDTree(np.vstack([laid(Pp[k[t]==PAINT],g) for g in G])).query(Pp,distance_upper_bound=.03)[0]);kt=k[t];d=np.where((kt<2)|(kt==GLASS),np.minimum(d,.024),.024)
 im=np.ones((TEX,TEX));wt=np.zeros((TEX,TEX));im[y,x]=d/.024;wt[y,x]=1;SE=fill(im,wt);os.makedirs(OUT,exist_ok=True)
 Image.fromarray(np.uint8(np.clip(np.stack([AO,np.sqrt(np.clip(SE,0,1)),AO],2)*255+.5,0,255))).save(OUT+'/car_bake.webp',quality=88,method=6);say('gaps',os.path.getsize(OUT+'/car_bake.webp')//1024,'KB')
 # light on the road under and round the car
