@@ -67,7 +67,8 @@ if(px<.004&&gap<.012){float h=-.0022*exp(-max(gap-w,0.)/.0022);normal=bump(norma
 ao1*=(1.-.42*e*smoothstep(.02,.002,px));diffuseColor.rgb*=1.-.96*k;coat*=1.-k;ao1*=1.-.92*k;metalnessFactor*=1.-k;}
 #else
 vec4 pl=PAL[id];vec3 col=pl.rgb;float rg=pl.a,met=MET[id];
-if(id==5){col=mix(ACC[car]*.22,vec3(.05,.012,.008),car==0?1.:.35);float g=texture2D(uNoise,pp*14.).b;normal=bump(normal,g*.0006*smoothstep(3.,.8,dist));rg=.5+.12*n2;}
+if(id==5){col=mix(ACC[car]*.22,vec3(.05,.012,.008),car==0?1.:.35);float g=texture2D(uNoise,pp*14.).b;normal=bump(normal,g*.0006*smoothstep(3.,.8,dist));rg=.5+.12*n2;
+ float fw=smoothstep(.30,.42,vP.z);col=mix(col,vec3(.011,.0115,.013)*(.85+.3*g),fw);rg=mix(rg,.88,fw);} // the seats are leather, the padding of the footwells in front of them is dark suede
 else if(id==11||id==2){float g=texture2D(uNoise,pp*22.).b;normal=bump(normal,g*.00035*smoothstep(2.5,.6,dist));rg+=.08*(n2-.5);}
 else if(id==4||id==10||id==19){float g=h12(floor(pp*900.));col*=.75+.5*mix(.5,g,smoothstep(.0022,.0007,px));float r=pow(1.-nv,3.);col+=vec3(.020,.020,.022)*r;}
 else if(id==8){vec3 vl=w2c(normalize(vWP-cameraPosition));vec2 q=vP.xy,vd=vl.xy/max(abs(vl.z),.25);if(abs(nl.x)>.6){q=vP.zy;vd=vl.zy/max(abs(vl.x),.25);}float s=.024,a=hexd(q/s)*s,b=hexd((q+vd*.007)/s)*s,c=hexd((q+vd*.014)/s)*s;float f=max(px,1e-5),top=clamp((.0024-a)/f+.5,0.,1.),wall=max(clamp((.0024-b)/f+.5,0.,1.),clamp((.0024-c)/f+.5,0.,1.));float far=smoothstep(.003,.008,px);top=mix(top,.22,far);wall=mix(wall,.35,far);col=mix(mix(vec3(.0012),vec3(.006),wall),vec3(.024),top);ao1*=mix(mix(.10,.45,wall),1.,top);met=.4*top;rg=.42;}
