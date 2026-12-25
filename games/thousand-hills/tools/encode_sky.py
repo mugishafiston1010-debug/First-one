@@ -5,7 +5,7 @@ SUN=[[-0.781269,0.130526,-0.610394],[-0.589249,0.694658,0.412596],[-0.832477,0.2
 rng=np.random.default_rng(1)
 for p in range(3):
     if not os.path.exists(f'{D}/S{p}.rgbf'): continue
-    a=np.fromfile(f'{D}/S{p}.rgbf','<f4').reshape(-1,4096,3); H,W,_=a.shape; w=1-(np.arange(H)+.5)/H; el=w**1.5*np.pi/2; az=((np.arange(W)+.5)/W-.5)*2*np.pi
+    a=np.fromfile(f'{D}/S{p}.rgbf','<f4'); a=a.reshape(-1,int(round((a.size*4/3)**.5)),3); H,W,_=a.shape; w=1-(np.arange(H)+.5)/H; el=w**1.5*np.pi/2; az=((np.arange(W)+.5)/W-.5)*2*np.pi
     l=(a@np.array([.25,.65,.1]))[...,None]; low=np.exp(-(el/.16)**2)[:,None,None]
     if p==0: a=a*np.array([1.06,.93,.98]); a=a*(1-low*np.array([0,.12,-.10])); a=l+(a-l)*1.04
     if p==1: a=a*np.array([.99,.985,1.03])
