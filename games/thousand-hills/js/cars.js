@@ -175,7 +175,8 @@ function glassMat(u,hq){const m=new THREE.MeshPhysicalMaterial({color:0,roughnes
   fx(m,{key:'car_glass'+hq,u,vp:(hq?'#define CAR_HQ\n':'')+VERT,v:[['beginnormal_vertex',VPOS],['begin_vertex','transformed=cP;']],fp:(hq?'#define CAR_HQ\n':'')+'flat varying vec4 vF;'+FRAG,f:[['clearcoat_normal_fragment_maps',`
 {vec3 bk=vI.z>.5?texture2D(uBake,vU).rgb:vec3(1.);float gap=bk.g*bk.g*.024,px=length(fwidth(vP))*.7;ao1=vA*bk.r;vec3 nl=normalize(vNl),ax,ay;plane(nl,ax,ay);vec2 pp=vec2(dot(vP,ax),dot(vP,ay));
 float al=.44;vec3 tint=vec3(.004,.007,.007);if(vP.z>.05&&nl.z>.05&&abs(vP.x)<.9){al=.20+.62*smoothstep(1.06,1.11,vP.y);}else if(nl.z<-.05&&vP.z<-.4)al=.66;else if(nl.y>.8)al=.72;
-if(vI.x>50.5&&vI.x<51.5){al=.03;}else if(vI.x>51.5){al=.30;tint=vec3(.055,.0015,.001);glow=vec3(1.,.02,.01)*(vF.y*.05+vF.x*.55);}
+float fd=smoothstep(30.,40.,length(vViewPosition)); // the far model has no lamps inside, so the covers glow instead
+if(vI.x>50.5&&vI.x<51.5){al=.03;glow=vec3(.86,.94,1.)*fd*(.5+vF.y*7.);}else if(vI.x>51.5){al=.30;tint=vec3(.055,.0015,.001);glow=vec3(1.,.02,.01)*(vF.y*(.05+fd*1.1)+vF.x*(.55+fd*4.5)+fd*.05);}
 else{vec2 q=pp/.0075;float d=length(fract(q+vec2(step(1.,mod(q.y,2.))*.5,0.))-.5);float b=smoothstep(.016,.0145,gap)+(1.-smoothstep(.0145,.0215,gap))*0.+step(gap,.0215)*smoothstep(.5,.35,d*mix(.8,2.2,smoothstep(.0155,.0215,gap)));al=mix(al,1.,clamp(b,0.,1.)*smoothstep(.012,.005,px)*.96);}
 float dust=vS.w*(1.-uWet)*.10*(.4+n(vP));al=mix(al,1.,dust*.6);tint=mix(tint,vec3(.16,.09,.055),dust);diffuseColor=vec4(tint,al);
 #ifdef CAR_HQ
@@ -198,7 +199,7 @@ export class Fleet{
     const mats=this.mats={paint:carMat({color:0xffffff,metalness:.6,roughness:.4,clearcoat:1,clearcoatRoughness:.015},'paint',u,hq),trim:carMat({color:0xffffff},'trim',u,hq),cabin:carMat({color:0xffffff},'cabin',u,hq),wheel:carMat({color:0xffffff},'wheel',u,hq),glass:glassMat(u,hq)};
     const hidden=new THREE.ShaderMaterial({colorWrite:false,depthWrite:false,vertexShader:'void main(){gl_Position=vec4(2.,2.,2.,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(0.);}'}),depth=new THREE.MeshDepthMaterial({side:THREE.DoubleSide});
     this.col=new Float32Array(n*3).fill(.5);this.kind=[0,1,2,1,0,2];this.dust=[.55,.8,.65,.9,.7,.85];this.parts=[];const dyn=(k,s)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(k*s),s);a.setUsage(THREE.DynamicDrawUsage);return a};
-    for(const p of parts){const g=new THREE.BufferGeometry(),w=p.name=='wheel',cap=w?n*2:n;if(p.name=='shadow')for(let i=0;i<p.P.length;i++)p.P[i]-=p.N[i]*.07; // sits inside the skin, so the car does not speckle itself
+    for(const p of parts){const g=new THREE.BufferGeometry(),w=p.name=='wheel',cap=w?n*2:n;if(p.name=='shadow')for(let i=0;i<p.P.length;i++)p.P[i]-=p.N[i]*.03; // just inside the skin, so it never shades itself
       g.setAttribute('position',new THREE.BufferAttribute(p.P,3));g.setAttribute('normal',new THREE.BufferAttribute(p.N,3));g.setIndex(new THREE.BufferAttribute(p.I,1));
       const caster=p.name=='shadow'||w&&p.lod==2&&p.kind==0;if(p.name!='shadow'){g.setAttribute('uv',new THREE.BufferAttribute(p.uv,2));g.setAttribute('aM',new THREE.BufferAttribute(p.M,4));if(p.name=='cabin')g.setAttribute('aB',new THREE.BufferAttribute(p.B??new Uint8Array(p.n*4),4,true));
         const F=dyn(cap,4),S=dyn(cap,4),C=p.name=='paint'?dyn(cap,3):null;g.setAttribute('aF',F);g.setAttribute('aS',S);if(C)g.setAttribute('aC',C);const im=new THREE.InstancedMesh(g,mats[p.name],cap);im.frustumCulled=false;im.receiveShadow=true;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.count=0;if(p.name=='glass')im.renderOrder=8;this.group.add(im);this.parts.push({im,F,S,C,w,name:p.name,kind:p.kind,right:p.right,lod:p.lod})}
