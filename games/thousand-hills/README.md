@@ -50,12 +50,13 @@ Driving help, in the options, brakes for corners that are too fast and guides th
 | `js/pilot.js` | Steering through traffic, driving help, and the driver that the tests use |
 | `js/gates.js` | Checkpoint flags and drift markers |
 | `js/world.js`, `js/road.js`, `js/flora.js` | Terrain, sky, lake, road, buildings, trees, grass |
+| `js/weather.js`, `js/nature_life.js` | Mist, cloud shadows, rain, lightning, smooth change of the weather; birds, insects, dust |
 | `js/city.js` | Kigali: buildings, Convention Centre, street lamps, palms, roundabouts, city lights |
 | `js/traffic.js`, `js/street.js`, `js/signs.js` | Ordinary traffic (no rendering), street life, signs and street furniture |
 | `js/car-mesh.js` | Reads the packed car model |
 | `js/cars.js`, `js/post.js`, `js/audio.js` | Cars and particles, film-style image processing, synthesised sound |
 | `js/core.js`, `js/core-math.js` | Shared lighting, quality levels, file loading, maths |
-| `tools/` | Scripts that generated everything in `assets/`; `tools/kigali/` for the Kigali map. `build_car.py` makes the car, `to_json.mjs` turns the binary plant models into the JSON the game loads |
+| `tools/` | Scripts that generated everything in `assets/`; `tools/kigali/` for the Kigali map. `build_car.py` makes the car, `build_leaves.py` draws the leaves and `build_flora.mjs` grows the plants (they replace the plant part of `build_meshes.mjs` and `to_json.mjs`), `euca_bark.py` paints the eucalyptus bark, `bake_sky.c`, `encode_sky.py` and `night_sky.py` make the skies |
 
 ## Tests
 
@@ -73,7 +74,7 @@ node tests/play.test.mjs desktop   # also: trial, phone, landscape. Needs Playwr
 ## Credits
 
 - Car: [CarConcept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick, Darmstadt Graphics Group, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), based on a CC0 model by Unity Fan. Changed here: logos removed, new nose, tail, lamps, wheels, plates and driver, materials rewritten.
-- Trees: generated with [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck, MIT (`vendor/ez-tree.LICENSE.txt`), with textures from Poly Haven and TextureCan.
+- Tree bark: textures from [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck, MIT (`vendor/ez-tree.LICENSE.txt`), which come from Poly Haven and TextureCan. The plants themselves are made by the scripts in `tools/`.
 - Ground textures: [Babylon.js Assets](https://github.com/BabylonJS/Assets), CC BY 4.0, recoloured and repacked.
 - Engine, water normals and grass texture: [three.js](https://threejs.org), MIT (`vendor/three.LICENSE.txt`).
 - Kigali map: streets and buildings from [Overture Maps](https://overturemaps.org), which contains data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), Microsoft ML Buildings (ODbL) and [Google Open Buildings](https://sites.research.google/gr/open-buildings/) (CC BY 4.0). Building heights: Google Open Buildings 2.5D Temporal (CC BY 4.0). `assets/kigali/` is derived from these databases and is available under the ODbL.
