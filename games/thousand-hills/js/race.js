@@ -63,7 +63,7 @@ export class Race{
   end(why){if(this.state!='run')return;this.fin=this.time;this.state='done';this.auto=true;this.home=why=='home';this.failed=this.home?null:why;this.score.bank();this.rank();this.place=this.pos;const w=this.order[0];const next=this.order.find(e=>!e.me);
     if(this.home&&this.pos==1&&next?.r&&this.crew)this.talk(next.r,'lose');this.ev.push(['finish',this.pos,this.home])}
   /** Everything the goals look at. */
-  stats(){const o=this._st??={},S=this.score,alive=this.order.filter(e=>!e.out);o.home=!!this.home;o.place=this.place??this.pos;o.time=this.fin??this.time;o.best=this.best;o.score=S.total;o.near=S.near;o.drift=Math.round(S.driftPts);o.chain=S.bestMult;o.hits=this.hits;o.left=this.left??0;o.gate=this.gate!=null?this.gate+(this.home?1:0):0;o.rounds=this.outs;o.top=this.top;o.passes=this.passes;
+  stats(){const o=this._st??={},S=this.score,alive=this.order.filter(e=>!e.out);o.home=!!this.home;o.out=this.failed=='out';o.place=this.place??this.pos;o.time=this.fin??this.time;o.best=this.best;o.score=S.total;o.near=S.near;o.drift=Math.round(S.driftPts);o.chain=S.bestMult;o.hits=this.hits;o.left=this.left??0;o.gate=this.gate!=null?this.gate+(this.home?1:0):0;o.rounds=this.outs;o.top=this.top;o.passes=this.passes;
     let m=1e9;for(const r of this.rivals)if(!r.out)m=Math.min(m,r.done?r.done-(this.fin??0):this.fin?(this.dist-r.prog)/Math.max(r.v,20):0);o.margin=this.mode=='elim'?0:m;return o}
   step(dt,input){const c=this.car,t=this.t;
     // a throttle press as the lights go out is worth a flying start

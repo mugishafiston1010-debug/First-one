@@ -28,7 +28,7 @@ export const MODES={
 // ---------------------------------------------------------------- goals
 /** Each goal reads the finished race: [text, passed(value, stats), progress shown while driving]. */
 export const GOALS={
-  place:[v=>v==1?'Win':`Finish in the top ${v}`,(v,s)=>s.home&&s.place<=v],
+  place:[v=>v==1?'Win':`Finish in the top ${v}`,(v,s)=>(s.home||s.out&&v>1)&&s.place<=v],
   time:[v=>`Finish in ${clock(v,0)}`,(v,s)=>s.home&&s.time<=v],
   lap:[v=>`Lap in ${clock(v,0)}`,(v,s)=>s.best!=null&&s.best<=v],
   home:[()=>'Reach the finish',(v,s)=>s.home],
