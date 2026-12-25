@@ -78,6 +78,7 @@ node tests/play.test.mjs desktop   # also: trial, phone, landscape. Needs Playwr
 - Engine, water normals and grass texture: [three.js](https://threejs.org), MIT (`vendor/three.LICENSE.txt`).
 - Kigali map: streets and buildings from [Overture Maps](https://overturemaps.org), which contains data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), Microsoft ML Buildings (ODbL) and [Google Open Buildings](https://sites.research.google/gr/open-buildings/) (CC BY 4.0). Building heights: Google Open Buildings 2.5D Temporal (CC BY 4.0). `assets/kigali/` is derived from these databases and is available under the ODbL.
 - Kigali elevation: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
+- People: bodies, clothes and textures from [MakeHuman](https://github.com/makehumancommunity/makehuman) (Data Collection AB, Joel Palmius, Jonas Hauquier), CC0 1.0.
 - Fonts: Saira and Saira Condensed, SIL Open Font License (`vendor/saira.OFL.txt`).
 
 The Lake Kivu terrain and circuit, the skies, building models, code and sound were made for this game. The Kigali circuit follows real streets, joined into one lap and widened to 12 m for racing.

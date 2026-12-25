@@ -16,7 +16,7 @@ class Buf{
 export class City{
   constructor(scene,track,world,flora,Q){Object.assign(this,{scene,track,world,flora,Q});this.group=new THREE.Group();scene.add(this.group);this.cells=new Map();this.sites=[];this.gates=[]}
   ground(x,z){return Math.max(Math.abs(x),Math.abs(z))>1530?this.world.farY(x,z):this.track.ground(x,z)}
-  cell(x,z){const c=192,k=Math.floor((x+WORLD/2)/c)*100+Math.floor((z+WORLD/2)/c);let b=this.cells.get(k);if(!b)this.cells.set(k,b=new Buf());return b}
+  cell(x,z){const c=640,k=Math.floor((x+WORLD/2)/c)*100+Math.floor((z+WORLD/2)/c);let b=this.cells.get(k);if(!b)this.cells.set(k,b=new Buf());return b}
   add(geo,mat,{cast=true,refl=true,far=true}={}){const m=new THREE.Mesh(geo.build?geo.build():geo,mat);m.castShadow=cast;m.receiveShadow=true;m.matrixAutoUpdate=false;if(refl)m.layers.enable(LAYER_REFLECT);this.group.add(m);if(far)this.shade(m);return m}
   /** Static sun shadows for the whole map are drawn once per sky, together with the trees. */
   shade(m){this.sm??=new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide,fog:false});const s=m.isInstancedMesh?m.clone():new THREE.Mesh(m.geometry,this.sm);s.material=this.sm;s.frustumCulled=false;s.layers.set(0);this.flora.farScene.add(s)}
