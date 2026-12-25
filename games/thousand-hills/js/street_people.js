@@ -68,7 +68,7 @@ export const LAMP_F=/*glsl*/`
 // the nearest street lamp, seen from this object, plus what comes back from the pavement
 vec3 lampOn(vec3 n){if(uLamp<=0.)return vec3(0.);vec3 d=vLamp.xyz-vWP;float r=dot(d,d);vec3 l=d*inversesqrt(max(r,1.));float k=pow(1.+max(0.,r-90.)/110.,-1.6);return vec3(1.,.60,.27)*uNight*vLamp.w*(k*(max(0.,dot(n,l)*.85+.15)*4.6+.30)+.10+.10*max(0.,-n.y));}
 // vests and number plates send the headlight straight back
-float retro(){vec3 d=vWP-uCar.xyz;float r=length(d);return smoothstep(.80,.97,dot(d/r,uCarF))*uNight*smoothstep(130.,15.,r)*26./(3.+r*.35);}`;
+float retro(){vec3 d=vWP-uCar.xyz;float r=length(d);return smoothstep(.80,.97,dot(d/r,uCarF))*uNight*smoothstep(130.,15.,r)*.8;}`;
 const VP=/*glsl*/`
 attribute vec4 aS;attribute vec4 aB;varying vec3 vR;varying vec4 vS;varying vec4 vLamp;flat varying vec4 cA,cB,cC,cD,cE,cF;uniform highp sampler2D uBones;
 mat4 bone(float r,float b){int x=int(b+.5)*3,y=int(r);vec4 a=texelFetch(uBones,ivec2(x,y),0),c=texelFetch(uBones,ivec2(x+1,y),0),d=texelFetch(uBones,ivec2(x+2,y),0);return mat4(a.x,c.x,d.x,0.,a.y,c.y,d.y,0.,a.z,c.z,d.z,0.,a.w,c.w,d.w,1.);}
@@ -100,11 +100,11 @@ const MAP=/*glsl*/`
   else if(K==2){float id=cB.w;col=id<.5?cB.rgb:kit(cB.rgb,cC.rgb,id,vec2(vS.z>.0?bp.x:bp.x,vR.y),px);col*=.30+1.4*det.r;pFz=.8;}
   else if(K==3){float so=step(vR.y,.022);col=mix(cE.rgb,vec3(cE.a>.8?.55:.02),so);pRg=.45;ao=1.;}
   else if(K==4){vec3 n=texture2D(uNoise,vR.xz*3.1+vR.y*2.3).rgb;float st=.5+.5*sin(vR.x*330.+n.r*2.);col=vec3(.012,.0095,.0085)*(.55+.9*n.g)*mix(1.,.45+st*.8,smoothstep(20.,8.,dst));pRg=.78;pN.xy+=(n.gb-.5)*1.4*smoothstep(25.,8.,dst);}
-  else if(K==5){col=vec3(.62,.58,.53)*max(vS.y-.03,.0)+vec3(.012,.007,.004);ao=1.;pRg=.12;}
+  else if(K==5){col=vec3(.62,.58,.53)*max(vS.y-.03,.0)+vec3(.012,.007,.004);ao=1.;pRg=mix(.16,.62,uNight);}
   else if(K==6){col=cC.w>8.5?vec3(.66,.56,.36)*(.7+.3*sin(length(vR.xz)*900.)*smoothstep(14.,6.,dst)):vec3(.72,.72,.70);col*=.5+det.r;}
   else if(K==7){vec2 v=vS.zw;float back=step(.5,v.x);float x=fract(v.x*2.),y=v.y;col=cF.rgb;float tp=max(step(abs(y-.20),.042),step(abs(abs(x-.5)-.215),.040)*step(.12,y));if(back>.5){vec2 q=vec2((.5-x)*-1.,y-.60);if(abs(q.x)<.155&&abs(q.y)<.105&&cD.w>.5){vec2 u=vec2(q.x/.31+.5,.5-q.y/.21);float t=texture2D(uSign,vec2((floor(mod(cD.w,16.))+u.x)/16.,(8.+floor(mod(cD.w/16.,4.))+u.y)/16.*1.)).r;col=mix(vec3(.78),vec3(.02),t);}tp*=step(.105,abs(q.y));}
     tp*=1.-step(abs(x-.5),.012)*(1.-back);col=mix(col,vec3(.60,.62,.62),tp);pRg=mix(.75,.35,tp);pRt=tp*1.+.10*(1.-tp);if(back<.5)col*=1.-.7*step(abs(x-.5),.008);}
-  else if(K==9){col=vec3(.012,.014,.016);pRg=.06;ao=1.;}
+  else if(K==9){col=vec3(.012,.014,.016);pRg=mix(.10,.45,uNight);ao=1.;}
   else if(K==11){vec2 u=vS.zw;col=u.y>.5?vec3(0.,.356,.730):u.y>.25?vec3(.955,.644,.014):vec3(.014,.117,.046);vec2 s=(u-vec2(.80,.76))*vec2(1.5,1.);float r=length(s),a=atan(s.y,s.x);col=mix(col,vec3(.783,.516,.001),max(step(r,.055),step(r,.115)*step(.068,r)*step(abs(fract(a*24./6.2832)-.5),.5-(r-.068)*8.)));pFz=1.5;ao=1.;}
   else if(K==12){col=cF.rgb;pRg=.55;pFz=1.2;ao=1.;}
   else if(K==13){float w=.5+.5*sin(atan(vR.x,vR.z)*34.+floor(vR.y*60.)*3.14)*sin(vR.y*377.);col=mix(vec3(.50,.33,.15),vec3(.16,.06,.035),step(.78,fract(vR.y*9.+.3))*step(1.2,vR.y))*(.6+.5*mix(.5,w,smoothstep(16.,5.,dst)));ao=1.;}
@@ -141,11 +141,11 @@ export async function loadPeople(uni,Q){
   const rows=NAMES.length*F,D=new Float32Array(48*4*rows*3);for(const k of'MFC')bake(j.skel[k],D,SK[k]*rows);const bones=f32tex(48,rows*3,D),u={...uni,uBones:{value:bones},uCloth:{value:cloth},uFace:{value:face}};
   const vary='vR=position;vS=aS;if(aS.x>10.5&&aS.x<11.5){float w=aS.z;transformed.z+=sin(w*7.-uTime*9.+rec(10).w*20.)*.055*w;transformed.y-=.05*w*w;}cA=rec(5);cB=rec(6);cC=rec(7);cD=rec(8);cE=rec(10);cF=rec(11);{vec4 l=rec(9);vLamp=l;}';
   const mat=fx(new THREE.MeshStandardMaterial({roughness:.85,envMapIntensity:.95}),{key:'people',u,v:[['batching_pars_vertex','uniform float uTime;\n'+VP],['batching_vertex',BATCH,'replace'],['begin_vertex',vary]],fp:FP,f:[['map_fragment',MAP],['roughnessmap_fragment','roughnessFactor=mix(pRg,pRg*.55,uWet);'],['metalnessmap_fragment','metalnessFactor=pMt;'],
-    ['normal_fragment_maps','if(pN.x!=0.||pN.y!=0.){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 t=normalize(cross(vec3(0.,1.,0.)*mat3(1.),normal)+vec3(1e-4,0.,0.)),b=cross(normal,t);normal=normalize(normal+t*pN.x*.62+b*pN.y*.62);}'],
+    ['normal_fragment_maps','if(!(dot(normal,normal)>.2))normal=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));if(pN.x!=0.||pN.y!=0.){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 t=normalize(cross(vec3(0.,1.,0.)*mat3(1.),normal)+vec3(1e-4,0.,0.)),b=cross(normal,t);normal=normalize(normal+t*pN.x*.62+b*pN.y*.62);}'],
     ['lights_fragment_end',`{vec3 wn=normal*mat3(viewMatrix),lp=lampOn(wn);reflectedLight.directDiffuse+=lp*material.diffuseColor;
       // skin lets a little light through, cloth has a soft bright edge
       vec3 L=directLight.direction;float wr=saturate((dot(normal,L)+.45)/1.45)-saturate(dot(normal,L));reflectedLight.directDiffuse+=directLight.color*material.diffuseColor*vec3(1.,.42,.25)*wr*pSh*.30;reflectedLight.indirectDiffuse+=material.diffuseColor*fogCol(vec3(uSunDir.x,.2,uSunDir.z))*pFz*.10*pow(1.-saturate(dot(normal,geometryViewDir)),3.);}`],
-    ['emissivemap_fragment','if(pRt>0.&&uNight>0.)totalEmissiveRadiance+=mix(diffuseColor.rgb,vec3(.8,.85,.9),step(.9,pRt))*pRt*retro();'],['dithering_fragment','if(cF.w>.5)gl_FragColor.a=0.;']]});
+    ['opaque_fragment','{vec3 r=max(outgoingLight-totalEmissiveRadiance,0.);float l=max(r.r,max(r.g,r.b));if(uNight>0.&&l>.45)r*=mix(1.,(.45+.5*(1.-exp((.45-l)*.6)))/l,uNight);outgoingLight=r+totalEmissiveRadiance;}\n#include <opaque_fragment>','replace'],['emissivemap_fragment','if(pRt>0.&&uNight>0.)totalEmissiveRadiance+=mix(diffuseColor.rgb,vec3(.8,.85,.9),step(.9,pRt))*pRt*retro();'],['dithering_fragment','if(cF.w>.5)gl_FragColor.a=0.;']]});
   const depth=fx(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),{key:'peopled',u,v:[['batching_pars_vertex','attribute vec4 aB;uniform highp sampler2D uBones;'+VP.slice(VP.indexOf('mat4 bone'))],['batching_vertex',BATCH,'replace']]});
   const part={};for(const p of j.parts)part[p.n]=p.lods;hang(j,D,rows,g,part);const row=(sk,c)=>SK[sk]*rows+NAMES.indexOf(c)*F;
   return{geo:g,mat,depth,part,row,skel:j.skel,speed:c=>CLIPS[c].s}}

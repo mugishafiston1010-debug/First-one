@@ -91,6 +91,6 @@ vec3 body(vec3 col){int b=int(cA.w+.5)*${BN};vec4 A=uBody[b],B=uBody[b+1],W=uBod
     f:[['map_fragment',MAP],['roughnessmap_fragment','roughnessFactor=mix(pRg,pRg*.6,uWet);'],['metalnessmap_fragment','metalnessFactor=pMt;'],
     ['lights_fragment_end',`{vec3 wn=normal*mat3(viewMatrix),lp=lampOn(wn);reflectedLight.directDiffuse+=lp*material.diffuseColor;reflectedLight.directSpecular+=lp*.02;
       if(pTr>0.)reflectedLight.directDiffuse+=directLight.color*saturate(-dot(normal,directLight.direction)+.2)*material.diffuseColor*pTr*.32;}`],
-    ['emissivemap_fragment','totalEmissiveRadiance+=pEm*(.35+.65*uNight)*(1.-uStars*.55);if(pRt>0.&&uNight>0.)totalEmissiveRadiance+=diffuseColor.rgb*pRt*retro();'],['dithering_fragment','if(cB.w>.5)gl_FragColor.a=0.;']]});
+    ['opaque_fragment','{vec3 r=max(outgoingLight-totalEmissiveRadiance,0.);float l=max(r.r,max(r.g,r.b));if(uNight>0.&&l>.45)r*=mix(1.,(.45+.5*(1.-exp((.45-l)*.6)))/l,uNight);outgoingLight=r+totalEmissiveRadiance;}\n#include <opaque_fragment>','replace'],['emissivemap_fragment','totalEmissiveRadiance+=pEm*(.35+.65*uNight)*(1.-uStars*.55);if(pRt>0.&&uNight>0.)totalEmissiveRadiance+=diffuseColor.rgb*pRt*retro();'],['dithering_fragment','if(cB.w>.5)gl_FragColor.a=0.;']]});
   const depth=fx(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),{key:'street-kitd',u,v:[['batching_pars_vertex','attribute vec4 aW;uniform float uTime;\n'+VP],['batching_vertex',MATX,'replace'],['begin_vertex','transformed=gPR*(transformed-gPV)+gPV;']]});
   return{mat,depth}}

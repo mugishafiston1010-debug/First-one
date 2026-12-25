@@ -29,7 +29,7 @@ export class Street{
   lampNear(){const t=this.track,L=this.city?.lampP;this.lampAt=null;if(!L?.length)return;const a=this.lampAt=new Int16Array(t.N);for(let i=0;i<t.N;i++){let b=1e9;for(let k=0;k<L.length;k++){const d=(L[k][0]-t.x[i])**2+(L[k][2]-t.z[i])**2;if(d<b){b=d;a[i]=k}}}}
   lampFor(x,z,o){const L=this.city?.lampP;if(!L){o.fill(0);return o}let b=1e9,n=null;const h=this.track.locate(x,z,-1).i;for(let k=-9;k<=9;k+=3){const l=L[this.lampAt[wrap(h+k,this.track.N)]],d=(l[0]-x)**2+(l[2]-z)**2;if(d<b){b=d;n=l}}o[0]=n[0];o[1]=n[1];o[2]=n[2];o[3]=1;return o}
   /** Called when the time of day changes. `L` is the entry of WEATHER in main.js. */
-  setNight(L){this.night=L.night>0?1:0;this.lamp=L.lamp??0;this.wet=L.wet??0}
+  setNight(L){this.night=L.night>0?1:0;this.lamp=L.lamp??0;this.wet=L.wet??0;for(const l of[this.people,this.walkers])for(const p of l??[])if(p.wet){const q=this.wet>0?p.wet:p.dry;p.parts=q.parts;p.row=q.row}}
   // looks of the moto riders and passengers, picked by the seed of the vehicle
   riders(){const P=this.P,o=[];const r=rng(515);for(let i=0;i<14;i++){const v=VEST[r()*VEST.length|0],h=HELM[r()*HELM.length|0];o.push(person(P,{sk:'M',parts:['m_shirt','head_M','helmet_M','vest_M'],A:lin(['#20242c','#3a3f48','#5b2d22','#d8d8d4'][r()*4|0]),B:lin(['#1f2a40','#2c2c2e','#4a4236'][r()*3|0]),C:h,V:v,num:1+(r()*62|0),clip:'ride',r}))}
     for(let i=0;i<10;i++){const w=r()<.5;o.push(person(P,{sk:w?'F':'M',parts:w?['f_tee','head_F','helmet_F']:[r()<.5?'m_shirt':'m_tee','head_M','helmet_M'],A:lin(['#e8e4da','#2e6f8f','#b4532a','#e2b93b','#6b2d5c'][r()*5|0]),B:lin(['#1f2a40','#2c2c2e','#6b5a44'][r()*3|0]),C:HELM[r()*HELM.length|0],clip:'pass',r}))}
@@ -68,9 +68,11 @@ export class Street{
     M.end();H.end();const up=(a,k)=>{a.clearUpdateRanges();a.addUpdateRange(0,k*4);a.needsUpdate=true};this.blob.geometry.instanceCount=this.nb;this.blob.visible=this.nb>0;if(this.nb){up(this.bA,this.nb);up(this.bB,this.nb)}this.glow.geometry.instanceCount=this.ng;this.glow.visible=this.ng>0;if(this.ng){up(this.gA,this.ng);up(this.gB,this.ng)}}
   lampSet(i){const l=this.city.lampP[this.lampAt[wrap(i,this.track.N)]],o=this._lp??=[0,0,0,1];o[0]=l[0];o[1]=l[1];o[2]=l[2];return o}
   /** Walk to and fro between two points of the footpath; turning round takes a moment. */
-  walk(p){const L=p.b-p.a,T=L*2;let u=p.u%T;if(u<0)u+=T;const back=u>L,s=p.a+(back?T-u:u),q=this.track.pose(s,p.lat,this._w??={}),turn=x=>sstep(.5,0,x)*Math.PI*.5;p.x=q.x;p.z=q.z;p.y=this.gnd(q.x,q.z)+p.up;p.s=s;
+  walk(p){const L=p.b-p.a,T=L*2;let u=p.u%T;if(u<0)u+=T;const back=u>L,s=p.a+(back?T-u:u),q=this.track.pose(s,p.lat,this._w??={}),turn=x=>sstep(.5,0,x)*Math.PI*.5;p.x=q.x;p.z=q.z;p.y=this.foot(q,s,p.lat)+p.up;p.s=s;
     p.yaw=q.yaw+(back?Math.PI+turn(T-u)-turn(u-L):turn(L-u)-turn(u));if(this.lampAt)this.lampCopy(p.lamp,s)}
   lampCopy(o,s){const l=this.city.lampP[this.lampAt[wrap(s/this.track.ds|0,this.track.N)]];o[0]=l[0];o[1]=l[1];o[2]=l[2];o[3]=1}
+  /** Where feet stand: the raised sidewalk of the road part inside the verge, else the ground. `q` is the pose at (s,lat). */
+  foot(q,s,lat){const R=this.world?.road;return R?.walk&&this.city&&Math.abs(lat)<this.track.edge?q.y+R.walk(s,lat):this.gnd(q.x,q.z)}
   gnd(x,z){return this.city?this.city.ground(x,z):this.track.ground(x,z)}
 }
 // lamp positions: half distance, reach and height, front then rear
