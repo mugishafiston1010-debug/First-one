@@ -6,7 +6,7 @@ export const KINDS={moto:[2.0,.8,1.75],bus:[7.0,2.1,2.6],car:[4.4,1.8,1.5],truck
 const SPEED={moto:[13,18],bus:[10,13.5],car:[12,16],truck:[9.5,12],bike:[4.5,6.5]},LANE={moto:4.35,bus:3.35,car:3.1,truck:3.4,bike:5.2};
 /** Share of each kind: city streets are full of motos, the mountain road has more trucks and bicycles. */
 const MIX={city:[['moto',.42],['car',.32],['bus',.16],['truck',.06],['bike',.04]],hill:[['moto',.34],['car',.24],['bus',.14],['truck',.16],['bike',.12]]};
-const AHEAD=1000,BEHIND=130,soft=k=>k=='moto'||k=='bike';
+const AHEAD=800,BEHIND=130,soft=k=>k=='moto'||k=='bike';
 export class Traffic{
   /** `n` vehicles are kept in a window around the player; `onc` is the share that is oncoming. */
   constructor(track,{n=0,seed=1,onc=.5,clear=170}={}){Object.assign(this,{t:track,n,seed,onc,clear});this.r=rng(seed*7919+13);this.list=[];this.ev=[];this.stops=[];this.time=0;this.mix=track.city?MIX.city:MIX.hill;

@@ -11,7 +11,7 @@ const where=t=>t.city?'kigali':'kivu';
 export const MODES={
   race:{name:'Race',text:'First to the line wins.',rivals:5},
   trial:{name:'Time trial',text:'An empty road and your own ghost.',rivals:0},
-  rush:{name:'Rush hour',text:'Reach each checkpoint before the clock runs out.',rivals:0,traffic:15,onc:.45,
+  rush:{name:'Rush hour',text:'Reach each checkpoint before the clock runs out.',rivals:0,traffic:17,onc:.45,
     init(R,o){R.gates=PLACES[where(R.t)].map(([s,name])=>({s,name}));R.gates.push({s:R.t.length*R.laps,name:'Finish',end:true});R.gate=0;R.pace=o.pace??1;R.gates.forEach((g,i)=>R.need(i));R.left=R.gates[0].time+(o.start??8)},
     step(R,dt){if(R.state!='run')return;R.left-=dt;const g=R.gates[R.gate];if(R.prog>=g.s){R.hitGate(g);if(g.end){R.end('home');return}R.gate++}else if(R.left<=0){R.left=0;R.end('time')}
       const q=Math.ceil(R.left);if(q!=R._q&&q<=5&&q>0)R.ev.push(['tick',q]);R._q=q}},
