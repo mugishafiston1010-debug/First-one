@@ -1,6 +1,6 @@
 // Kigali: every building from open map data, the Convention Centre dome, garden walls, palms, lamps and roundabouts.
 import {THREE,U,fx,COMMON,WORLD,loadJSON,mapFile,clamp,lerp,rng} from './core.js';
-import {LAYER_REFLECT} from './world.js';import {Geo} from './road.js';
+import {LAYER_REFLECT} from './world.js';import {Geo} from './road.js';import {pickShops,shopClear} from './signs_shops.js';import {isClear} from './signs_data.js';
 // building kinds: 0 tiled house, 1 iron-roofed house, 2 modern flat-roofed villa, 3 apartments, 4 glass offices, 5 institution, 6 hall or warehouse
 const WALL=0,TILE=1,IRON=2,FLAT=3,SOFFIT=4;
 
@@ -14,7 +14,7 @@ class Buf{
 }
 
 export class City{
-  constructor(scene,track,world,flora,Q){Object.assign(this,{scene,track,world,flora,Q});this.group=new THREE.Group();scene.add(this.group);this.cells=new Map()}
+  constructor(scene,track,world,flora,Q){Object.assign(this,{scene,track,world,flora,Q});this.group=new THREE.Group();scene.add(this.group);this.cells=new Map();this.sites=[];this.gates=[]}
   ground(x,z){return Math.max(Math.abs(x),Math.abs(z))>1530?this.world.farY(x,z):this.track.ground(x,z)}
   cell(x,z){const c=192,k=Math.floor((x+WORLD/2)/c)*100+Math.floor((z+WORLD/2)/c);let b=this.cells.get(k);if(!b)this.cells.set(k,b=new Buf());return b}
   add(geo,mat,{cast=true,refl=true,far=true}={}){const m=new THREE.Mesh(geo.build?geo.build():geo,mat);m.castShadow=cast;m.receiveShadow=true;m.matrixAutoUpdate=false;if(refl)m.layers.enable(LAYER_REFLECT);this.group.add(m);if(far)this.shade(m);return m}
@@ -25,7 +25,7 @@ export class City{
     const near=new Set();for(let i=0;i<t.N;i+=8)for(let a=-5;a<=5;a++)for(let b=-5;b<=5;b++)near.add((Math.floor(t.x[i]/24)+a)*1000+Math.floor(t.z[i]/24)+b);this.isNear=(x,z)=>near.has(Math.floor(x/24)*1000+Math.floor(z/24));
     for(const r of d.rect)this.rect(r[0]/10,r[1]/10,r[2]/10,r[3]/10,r[4]/1000,r[5]/10,r[6],r[7]);for(const r of d.sky??[])this.rect(r[0]/10,r[1]/10,r[2]/10,r[3]/10,r[4]/1000,r[5]/10,r[6],r[7]);for(const p of d.poly)this.poly(p[0]/10,p[1],p[2],p[3].map(v=>v/10));
     const[dx,dz]=t.city.dome;for(const b of[[-91,1138,83,60,-.212,11.5,5,311],[-232,1109,45,16,1.339,21,5,77],[-268,1096,72,17,-.212,24,3,512]])this.rect(...b);
-    this.mat=facade(this.Q);for(const b of this.cells.values())this.add(b.geometry(),this.mat);this.cells.clear();
+    this.shops=pickShops(this);this.mat=facade(this.Q);for(const b of this.cells.values())this.add(b.geometry(),this.mat);this.cells.clear();
     this.dome(dx,dz,t.city.dome[2]);this.walls();this.palms();this.lamps();this.rounds();this.hedges();await this.lights(d)}
   rect(x,z,w,d,yaw,h,ty,seed){const B=this.cell(x,z),r=rng(seed*31+Math.round(x*7+z*3)+9),c=Math.cos(yaw),s=Math.sin(yaw);const near=this.isNear(x,z);let hi=-1e9,lo=1e9,mean=0;for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const y=this.ground(x+(a*w*c+b*d*s)/2,z+(-a*w*s+b*d*c)/2);hi=Math.max(hi,y);lo=Math.min(lo,y);mean+=y/4}
     const far=Math.max(Math.abs(x),Math.abs(z))>1530,y0=far?mean-1:(hi-lo>2.4?mean+.9:hi)+.12,yb=far?lo-22:lo-.7,S=(seed%1000)/1000;const T=(a,y,b)=>[x+a*c+b*s,y0+y,z-a*s+b*c];const house=ty<2;
@@ -38,8 +38,8 @@ export class City{
       if(hip){const hs=Math.hypot(ex-rx,rise);B.face([E[1],E[2],R1],[[0,0,2*ez,hs],[2*ez,0,2*ez,hs],[ez,hs,2*ez,hs]],roof,ty,S);B.face([E[3],E[0],R0],[[0,0,2*ez,hs],[2*ez,0,2*ez,hs],[ez,hs,2*ez,hs]],roof,ty,S)}
       else for(const q of[1,-1]){const g=[T(cx+q*X,wh,cz+q*Z),T(cx+q*X,wh,cz-q*Z),T(cx+q*X,ry-.12,cz)];B.face(g,[[0,wh,d+4e3,1e3],[d,wh,d+4e3,1e3],[d/2,ry,d+4e3,1e3]],WALL,ty,S)}
       if(near)B.face([E[3],E[2],E[1],E[0]],[[0,0,1,1],[0,0,1,1],[0,0,1,1],[0,0,1,1]],SOFFIT,ty,S)};
-    const roof=ty==0?TILE:ty==1||ty==6?IRON:0;box(0,0,w,d,wh,roof?(w*d<34?.22:ty==6?.4:.62):0,roof==TILE?Math.min(d*.27+.35,3.4):Math.min(d*.16+.25,2.6),roof);
-    if(near&&house&&w>10.5&&d>7){const q=r()<.5?-1:1,ww=w*.40,dd=2.6+r()*1.8;box(q*(w/2-ww/2-.3),d/2+dd/2-.1,ww,dd+.2,wh*.985,.5,Math.min(ww*.22+.2,1.9),roof)}
+    const roof=ty==0?TILE:ty==1||ty==6?IRON:0,site=near&&{x,z,w,d,yaw,h,ty,S,seed,y0,wh,roof,ov:roof?(w*d<34?.22:ty==6?.4:.62):0};if(near)this.sites.push(site);box(0,0,w,d,wh,roof?(w*d<34?.22:ty==6?.4:.62):0,roof==TILE?Math.min(d*.27+.35,3.4):Math.min(d*.16+.25,2.6),roof);
+    if(near&&house&&w>10.5&&d>7){const q=r()<.5?-1:1,ww=w*.40,dd=2.6+r()*1.8;site.wing=[q*(w/2-ww/2-.3),ww,dd];box(q*(w/2-ww/2-.3),d/2+dd/2-.1,ww,dd+.2,wh*.985,.5,Math.min(ww*.22+.2,1.9),roof)}
     if(ty>2&&ty<6&&w>12&&h>9){const a=(r()-.5)*w*.4;box(a,(r()-.5)*d*.3,4.6,3.6,wh+2.7,0,0,0,wh)}
     if(ty>1&&w>9&&d>9&&h<9.5&&near)box((r()-.5)*w*.3,(r()-.5)*d*.2,w*.45,d*.5,wh+2.9,0,0,0,wh);
     if(near&&(ty>1&&ty<4||r()<.22)&&w>7){const a=(r()-.5)*w*.6,b=ty>1?(r()-.5)*d*.5:-d/2-1.5,yy=ty>1?wh:0;this.tanks??=[];const p=T(a,yy,b);if(ty<2)p[1]=Math.max(p[1],this.ground(p[0],p[2]));this.tanks.push([...p,ty<2])}}
@@ -61,14 +61,14 @@ export class City{
   /** Rendered and brick garden walls with gates, one plot after another, as along most Kigali avenues. */
   walls(){const t=this.track,cols=[[.66,.60,.48],[.70,.68,.63],[.46,.22,.14],[.58,.44,.28],[.52,.51,.48],[.63,.47,.36]],gate=[[.10,.13,.12],[.22,.09,.06],[.07,.10,.17],[.30,.30,.30]];let G=new Geo(),n=0;
     for(const[i0,L,s,seed]of t.city.walls){const r=rng(seed*13+5),c=cols[r()*cols.length|0],k=c==cols[2]?5:r()<.18?2:5,l=t.edge+4.3,H=1.9+r()*.6,ga=r()<.8?1+(r()*(L-3)|0):-9,gc=gate[r()*4|0];const at=(i,o=0)=>{const j=(i%t.N+t.N)%t.N,x=t.x[j]-t.tz[j]*(l+o)*s,z=t.z[j]+t.tx[j]*(l+o)*s;return[x,this.ground(x,z),z]};
-      for(let i=i0;i<i0+L;i++){const a=at(i),b=at(i+1),y=Math.max(a[1],b[1]),lo=Math.min(a[1],b[1])-.6,g=i-i0==ga||i-i0==ga+1,h=g?H+.15:H,u=[[i*3,0],[i*3+3,0],[i*3+3,h],[i*3,h]],K=g?6:k,C=g?gc:c,ao=at(i,.22),bo=at(i+1,.22);const q=(A,B,y0,y1)=>s>0?G.quad([A[0],y0,A[2]],[B[0],y0,B[2]],[B[0],y1,B[2]],[A[0],y1,A[2]],C,K,u):G.quad([B[0],y0,B[2]],[A[0],y0,A[2]],[A[0],y1,A[2]],[B[0],y1,B[2]],C,K,u);q(a,b,lo,y+h);q(bo,ao,lo,y+h);
-        const M=new THREE.Matrix4().makeRotationY(Math.atan2(-(b[2]-a[2]),b[0]-a[0]));if(!g)G.box(M.clone().setPosition((a[0]+b[0]+ao[0]+bo[0])/4,y+h+.04,(a[2]+b[2]+ao[2]+bo[2])/4),3.1,.09,.40,[1,1,1],9);if((i-i0)%2==0||g)G.box(M.clone().setPosition((a[0]+ao[0])/2,y+h/2+.02,(a[2]+ao[2])/2),.34,h+.34,.36,c,k,31)}
+      for(let i=i0;i<i0+L;i++){if(shopClear(this,i+.5,s))continue;const a=at(i),b=at(i+1),y=Math.max(a[1],b[1]),lo=Math.min(a[1],b[1])-.6,g=i-i0==ga||i-i0==ga+1,h=g?H+.15:H,u=[[i*3,0],[i*3+3,0],[i*3+3,h],[i*3,h]],K=g?6:k,C=g?gc:c,ao=at(i,.22),bo=at(i+1,.22);const q=(A,B,y0,y1)=>s>0?G.quad([A[0],y0,A[2]],[B[0],y0,B[2]],[B[0],y1,B[2]],[A[0],y1,A[2]],C,K,u):G.quad([B[0],y0,B[2]],[A[0],y0,A[2]],[A[0],y1,A[2]],[B[0],y1,B[2]],C,K,u);q(a,b,lo,y+h);q(bo,ao,lo,y+h);
+        const M=new THREE.Matrix4().makeRotationY(Math.atan2(-(b[2]-a[2]),b[0]-a[0]));if(g&&i-i0==ga)this.gates.push({i:(i+t.N)%t.N,x:a[0]+(a[0]-ao[0])/.22*.07,y:a[1],z:a[2]+(a[2]-ao[2])/.22*.07,yaw:Math.atan2(a[0]-ao[0],a[2]-ao[2]),n:this.gates.length});if(!g)G.box(M.clone().setPosition((a[0]+b[0]+ao[0]+bo[0])/4,y+h+.04,(a[2]+b[2]+ao[2]+bo[2])/4),3.1,.09,.40,[1,1,1],9);if((i-i0)%2==0||g)G.box(M.clone().setPosition((a[0]+ao[0])/2,y+h/2+.02,(a[2]+ao[2])/2),.34,h+.34,.36,c,k,31)}
       if(++n%10==0){this.add(G,this.wallMat);G=new Geo()}}if(G.i.length)this.add(G,this.wallMat);
     // black water tanks
     const T=this.tanks??[];if(T.length){const g=new THREE.CylinderGeometry(.58,.58,1.45,10);g.translate(0,.74,0);const m=new THREE.InstancedMesh(g,fx(new THREE.MeshStandardMaterial({color:0x0c0d0e,roughness:.42}),{key:'tank'}),T.length),sg=new THREE.InstancedMesh(new THREE.BoxGeometry(1.1,2.2,1.1).translate(0,1.1,0),this.steel,T.filter(p=>p[3]).length);const M=new THREE.Matrix4();let k=0;T.forEach((p,i)=>{m.setMatrixAt(i,M.makeTranslation(p[0],p[1]+(p[3]?2.2:0),p[2]));if(p[3])sg.setMatrixAt(k++,M.makeTranslation(p[0],p[1],p[2]))});for(const q of[m,sg]){q.castShadow=q.receiveShadow=true;q.computeBoundingSphere();this.group.add(q)}}}
   /** Royal palms line the main avenues. */
   /** Trimmed hedges behind the guard rail. */
-  hedges(){const t=this.track,r=rng(77);let G=new Geo(),n=0;for(const s of[-1,1])for(let i=20;i<t.N;){const L=8+r()*22|0,on=r()<.62;if(on){let pr=null;for(let k=0;k<=L&&i+k<t.N;k++){const j=i+k;if(t.kinds[s<0?0:1][j]!='0'){pr=null;continue}const h=.82+.10*Math.sin(j*.7)+.05*Math.sin(j*2.3),row=[[1.15,-.5],[1.12,h*.72],[1.26,h],[1.78,h],[1.92,h*.72],[1.9,-.5]].map(([l,y])=>{const q=(t.edge+l)*s,x=t.x[j]-t.tz[j]*q,z=t.z[j]+t.tx[j]*q;return[x,(l<1.3?this.ground(x,z):this.ground(x,z))+y,z]});if(pr)for(let m=0;m<5;m++){const u=[[0,row[m][1]-row[0][1]>0?.4+.12*m:0],[0,.4+.12*m],[0,.5+.12*m],[0,.5+.12*m]];s>0?G.quad(pr[m],row[m],row[m+1],pr[m+1],[1,1,1],11,u):G.quad(row[m],pr[m],pr[m+1],row[m+1],[1,1,1],11,u)}pr=row}if(++n%14==0){this.add(G,this.wallMat,{far:false});G=new Geo()}}i+=L+2+(r()*5|0)}if(G.i.length)this.add(G,this.wallMat,{far:false})}
+  hedges(){const t=this.track,r=rng(77);let G=new Geo(),n=0;for(const s of[-1,1])for(let i=20;i<t.N;){const L=8+r()*22|0,on=r()<.62;if(on){let pr=null;for(let k=0;k<=L&&i+k<t.N;k++){const j=i+k;if(t.kinds[s<0?0:1][j]!='0'||isClear(j,s)||shopClear(this,j,s)){pr=null;continue}const h=.82+.10*Math.sin(j*.7)+.05*Math.sin(j*2.3),row=[[1.15,-.5],[1.12,h*.72],[1.26,h],[1.78,h],[1.92,h*.72],[1.9,-.5]].map(([l,y])=>{const q=(t.edge+l)*s,x=t.x[j]-t.tz[j]*q,z=t.z[j]+t.tx[j]*q;return[x,(l<1.3?this.ground(x,z):this.ground(x,z))+y,z]});if(pr)for(let m=0;m<5;m++){const u=[[0,row[m][1]-row[0][1]>0?.4+.12*m:0],[0,.4+.12*m],[0,.5+.12*m],[0,.5+.12*m]];s>0?G.quad(pr[m],row[m],row[m+1],pr[m+1],[1,1,1],11,u):G.quad(row[m],pr[m],pr[m+1],row[m+1],[1,1,1],11,u)}pr=row}if(++n%14==0){this.add(G,this.wallMat,{far:false});G=new Geo()}}i+=L+2+(r()*5|0)}if(G.i.length)this.add(G,this.wallMat,{far:false})}
   /** After dark: windows and lamps of the real houses and streets on the hills, drawn as small points of light. */
   async lights(d){const L=await loadJSON(mapFile('lights.json')),P=[],C=[],r=rng(9);const put=(x,y,z,c,i)=>{P.push(x,y,z);C.push(c[0]*i,c[1]*i,c[2]*i)};const W=[1,.74,.40],O=[1,.40,.07],B=[.62,.80,1];
     for(const h of d.rect)if(r()<.75)put(h[0]/10,this.ground(h[0]/10,h[1]/10)+2.6,h[1]/10,r()<.62?W:r()<.5?O:B,.5+r()*1.1);for(let i=0;i<L.house.length;i+=2){const x=L.house[i]*2,z=L.house[i+1]*2;put(x,this.ground(x,z)+5,z,r()<.58?W:r()<.45?O:B,.6+r()*r()*3)}for(let i=0;i<L.street.length;i+=2){const x=L.street[i]*2,z=L.street[i+1]*2;put(x,this.ground(x,z)+9,z,O,1.6+r()*.8)}
@@ -108,8 +108,8 @@ function facade(Q){return fx(new THREE.MeshStandardMaterial({roughness:.9}),{key
     vec3 pal=h1<.22?vec3(.66,.60,.47):h1<.40?vec3(.72,.70,.65):h1<.52?vec3(.60,.42,.22):h1<.64?vec3(.60,.41,.31):h1<.78?vec3(.40,.185,.115):h1<.9?vec3(.68,.59,.38):vec3(.49,.50,.48);
     if(K==2)pal=mix(vec3(.74,.73,.70),vec3(.50,.47,.43),step(.6,h1));if(K==3)pal=mix(pal,vec3(.70,.68,.63),.55);if(K==5)pal=h1<.35?vec3(.56,.32,.21):h1<.7?vec3(.66,.63,.57):vec3(.50,.47,.42);if(K==6)pal=mix(vec3(.52,.53,.52),vec3(.60,.52,.40),h1);
     col=pal;bool brick=h1>=.64&&h1<.78&&K<2;if(brick){vec2 b=vec2(u*4.4,v*12.);b.x+=step(.5,fract(b.y*.5))*.5;vec2 f=abs(fract(b)-.5);float fa=smoothstep(60.,10.,dst);col*=mix(1.,.72+.5*h12(floor(b)),fa);col=mix(col,vec3(.42,.38,.33),smoothstep(.40,.47,max(f.x,f.y))*fa*.8);}
-    col*=.84+.30*nB.g;float sh=K<2?min(2.95,H):K==6?H:H/max(1.,floor(H/3.25+.4));float gable=step(500.,H);
-    if(v>.0&&gable<.5){float pitch=K==0?3.3:K==1?2.9:K==2?4.2:K==3?3.4:K==4?1.55:K==5?3.0:5.5;float n=max(1.,floor(L/pitch)),cw=L/n;vec2 c=vec2(u/cw,v/sh),id=floor(c),f=fract(c);f.x=(f.x-.5)*cw;float fy=f.y*sh;float r=h12(id+vec2(sid*7.3,S*91.));
+    col*=.84+.30*nB.g;float sh=K<2?min(2.95,H):K==6?H:H/max(1.,floor(H/3.25+.404));float gable=step(500.,H);
+    if(v>.0&&gable<.5){float pitch=K==0?3.3:K==1?2.9:K==2?4.2:K==3?3.4:K==4?1.55:K==5?3.0:5.5;float n=max(1.,floor(L/pitch+.004)),cw=L/n;vec2 c=vec2(u/cw,v/sh),id=floor(c),f=fract(c);f.x=(f.x-.5)*cw;float fy=f.y*sh;float r=h12(id+vec2(sid*7.3,S*91.));
       float hw=K==0?.68:K==1?.52:K==2?1.45:K==3?.95:K==4?.735:K==5?1.18:1.0,y0=K==2?.35:K==3?.85:K==4?.12:K==5?.80:K==6?sh*.66:.95,y1=K==2?2.45:K==3?2.25:K==4?sh-.10:K==5?sh-.55:K==6?sh*.86:2.05;if(K==4){y0=mix(.12,.85,step(.5,h2));}
       bool door=K<2&&id.y<.5&&sid<.5&&abs(id.x-floor(n*.5))<.5;if(door){y0=.05;y1=2.12;hw=.5;}bool blank=K<2&&r<.20&&!door||L<1.9||v>H-.18&&K!=4;
       // balconies on the apartments
