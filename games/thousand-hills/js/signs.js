@@ -3,7 +3,7 @@
 import {THREE,WORLD,fx,clamp,wrap} from './core.js';
 import {Kit,kitMaterial,kitDepth} from './signs_kit.js';import {buildAtlas} from './signs_atlas.js';import {JUNCTIONS,STOPS,LIGHTS,DIRS,CAMERAS,mainName} from './signs_data.js';
 import * as I from './signs_items.js';import {shop,rows,shopClear,trims,village} from './signs_shops.js';
-const SPAN=60,FINE=250,BIG=760;
+const SPAN=85,FINE=230,BIG=620;
 /** Circles on the ground, to keep new things clear of trees, lamps and each other. */
 class Grid{
   constructor(){this.m=new Map()}
@@ -20,7 +20,7 @@ export class Signs{
     else for(const[x,z]of t.houses)for(const[a,b]of[[0,0],[2.5,0],[-2.5,0],[0,2.5],[0,-2.5]])occ.add(x+a,z+b,3.2);
     city?this.kigali():this.kivu();
     const mat=this.mat=kitMaterial(Q,this.S),dep=kitDepth(this.S);this.meshes=[];
-    for(const[k,q]of this.kits){if(!q.n)continue;const big=k%3,m=new THREE.Mesh(q.build(),mat);m.customDepthMaterial=dep;m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;const s=m.geometry.boundingSphere;m.userData={x:s.center.x,z:s.center.z,d:s.radius+[FINE,BIG,2200][big]*(Q.name=='low'?.7:1)};this.group.add(m);this.meshes.push(m)}this.kits=null;
+    for(const[k,q]of this.kits){if(!q.n)continue;const big=k%3,m=new THREE.Mesh(q.build(),mat);m.customDepthMaterial=dep;m.castShadow=big>0;m.receiveShadow=true;m.matrixAutoUpdate=false;const s=m.geometry.boundingSphere;m.userData={x:s.center.x,z:s.center.z,d:s.radius+[FINE,BIG,2200][big]*(Q.name=='low'?.7:1)};this.group.add(m);this.meshes.push(m)}this.kits=null;
     if(this.wires.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.wires,3));const m=new THREE.LineSegments(g,fx(new THREE.LineBasicMaterial({color:0x0a0b0c}),{key:'wire'}));m.matrixAutoUpdate=false;this.group.add(m)}this.wires=null}
   // ------------------------------------------------------------ finding places
   /** Metres into a side street, negative beside it, from the street map that also paints the ground. */

@@ -49,12 +49,12 @@ float seg7(vec2 p,int n){ // one digit in the unit square
   else if(kd==1){kc*=.80+.36*kn.g;kR=.40+.25*kn.b;kM=.55;}
   else if(kd==2){vec3 n2=texture2D(uNoise,vU*.55+.3).rgb;kc*=.86+.24*n2.g;kc=mix(kc,vec3(.26,.135,.075),smoothstep(.55,-.05,vU.y+n2.b*.4-.12)*.55);kc*=1.-.16*smoothstep(.55,.8,texture2D(uNoise,vec2(vU.x*.4,vU.y*.05)).r);kR=.88;}
   else if(kd==3||kd==4||kd==6||kd==16){vec4 a=texture2D(uAt,vU);kc*=a.rgb;kR=kd==16?.85:kd==4?.38:.52;if(kd!=4)kc*=.88+.16*kn.g;
-    if(kd==4&&uNight>0.){vec3 l=vWP-uBeam.xyz;float d=length(l);l/=d;float c=smoothstep(.80,.97,dot(l,uBeamD));kE=kc*uBeam.w*c*smoothstep(.12,.45,-dot(l,normalize(vNormal*mat3(viewMatrix))))*3.4/(1.+d*d/2600.);}
+    if(kd==4&&uNight>0.){vec3 l=vWP-uBeam.xyz;float d=length(l);l/=d;float c=smoothstep(.80,.97,dot(l,uBeamD));kE=kc*uBeam.w*c*smoothstep(.12,.45,-dot(l,normalize(vNormal*mat3(viewMatrix))))*2.1/(1.+d*d/2600.);}
     if(kd==6)kE=kc*uNight*1.15;}
   else if(kd==5){ // shop window: goods on shelves behind glass, seen with parallax
     vec3 V=normalize(vWP-cameraPosition),dx=dFdx(vWP),dy=dFdy(vWP);vec3 Ng=normalize(cross(dx,dy)),Tu=normalize(vec3(Ng.z,0.,-Ng.x)+1e-5);float iz=max(abs(dot(V,Ng)),.25);vec2 q=vU+vec2(dot(V,Tu),V.y)/iz*.55;
     float row=floor(q.y/.42),f=fract(q.y/.42);vec2 b=vec2(floor(q.x/.13+h12(vec2(row,vK.y))*7.),row);float r=h12(b+vK.y),hh=.35+.5*h12(b+3.7);vec3 g=mix(vec3(.55,.10,.06),vec3(.62,.46,.07),step(.25,r));g=mix(g,vec3(.08,.24,.46),step(.45,r));g=mix(g,vec3(.60,.58,.52),step(.62,r));g=mix(g,vec3(.09,.30,.12),step(.84,r));
-    float it=step(f,hh)*step(.08,fract(q.x/.13+h12(vec2(row,vK.y))*7.));vec3 in0=mix(vec3(.16,.145,.12),g,it);in0=mix(in0,vec3(.24,.21,.17),smoothstep(.93,.95,f));in0*=smoothstep(.0,.35,q.y)*.75+.25;kc=in0*.20;kR=.07;kE=in0*vC.a*uNight*vec3(1.,.90,.72)*1.5;}
+    float it=step(f,hh)*step(.08,fract(q.x/.13+h12(vec2(row,vK.y))*7.));vec3 in0=mix(vec3(.16,.145,.12),g,it);in0=mix(in0,vec3(.24,.21,.17),smoothstep(.93,.95,f));in0*=smoothstep(.0,.35,q.y)*.75+.25;if(vK.w>.5){float f=abs(fract(vU.x*.9+vK.y*.17)-.5);vec3 cu=mix(vec3(.42,.36,.26),vec3(.40,.17,.09),step(.5,h12(vec2(vK.y,1.7))));in0=mix(vec3(.05,.055,.06),cu*(.75+.25*sin(vU.x*70.)),smoothstep(.17,.20,f));}kc=in0*.20;kR=.07;kE=in0*vC.a*uNight*vec3(1.,.90,.72)*1.5;}
   else if(kd==7){float a=fract(vU.y/.085);kc*=(.72+.28*smoothstep(0.,.25,a))*(.82+.3*kn.g);kc=mix(kc,vec3(.21,.105,.06),smoothstep(.6,.8,kn.b)*.45);kB.y=cos(a*6.283)*.45*smoothstep(50.,10.,kd0);kR=.5;kM=.25;}
   else if(kd==8){float fa=smoothstep(60.,10.,kd0);kB.x=cos(vU.x*41.)*.55*fa;kc*=(1.-.16*(.5-.5*sin(vU.x*41.))*fa)*(.80+.35*kn.g);kc=mix(kc,vec3(.23,.10,.05),smoothstep(.60,.80,kn.b*.7+kn.r*.3)*.5);kR=.5;kM=.2;}
   else if(kd==9){float g=texture2D(uNoise,vU*vec2(2.2,.16)).g;kc*=.60+.75*g;kR=.75;}
