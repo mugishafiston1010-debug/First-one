@@ -17,11 +17,12 @@ export class Traffic{
     for(let i=0;i<n;i++){const v={id:i};this.list.push(v);this.place(v,clear+(AHEAD-clear)*(i+.3+.5*this.r())/n)}}
   /** Puts a vehicle `g` metres ahead of the player as somebody new. */
   place(v,g,s0=0){const r=this.r,t=this.t;let q=r(),kind='car';for(const[k,p]of this.mix){if(q<p){kind=k;break}q-=p}const dir=r()<this.onc?-1:1,[l,w]=KINDS[kind],[a,b]=SPEED[kind];
-    for(let n=0;n<12;n++){const s=t.wrapS(s0+g);let ok=true;for(const o of this.list)if(o!==v&&o.dir==dir&&o.s!=null&&Math.abs(t.delta(o.s,s))<26){ok=false;break}if(ok)break;g+=21}
+    for(let n=0;n<12;n++){const s=t.wrapS(s0+g);let ok=true;for(const o of this.list)if(o!==v&&o.dir==dir&&o.s!=null&&Math.abs(t.delta(o.s,s))<26){ok=false;break}if(ok&&this.cars)for(const o of this.cars)if(Math.abs(t.delta(o.s,s))<60){ok=false;break}if(ok)break;g+=21} // never on top of anybody, nor of a rival far ahead
+    
     Object.assign(v,{kind,seed:(r()*1e6|0)+1,dir,s:t.wrapS(s0+g),hl:l/2,hw:w/2,v0:lerp(a,b,r()),lat:dir*LANE[kind],lv:0,steer:0,brake:0,ind:0,ph:r()*6.28,mode:0,wait:0,stop:-1,hit:0,dodge:0,hush:0,scare:0,ease:1,off:false,pan:0});v.v=v.v0;v.v2=v.v*dir;this.pose(v,1/60)}
   pose(v,dt){const p=t0(this.t,v),k=this.t.val(this.t.k,v.s)*v.dir,lr=v.lv*v.dir,two=soft(v.kind);v.x=p.x;v.z=p.z;v.y=p.y;v.yaw=(v.dir>0?p.yaw:p.yaw+Math.PI)-Math.atan2(lr,Math.max(v.v,4));v.pitch=-Math.atan(p.grade)*v.dir+(two?0:(v.acc??0)*-.006);
     const lean=two?Math.atan(clamp(v.v*v.v*k/9.81+(v.la??0)*.10,-.75,.75)):-(v.v*v.v*k)*.004;v.roll=damp(v.roll??0,p.bank*v.dir+lean,two?7:5,dt);v.steer=clamp(k*2.7+lr/Math.max(v.v,5)*.5,-.5,.5)}
-  step(dt,race){if(!this.n)return;this.time+=dt;const t=this.t,T=this.time,c=race?.car,ps=c?c.s:0,cars=race?.racers??[],L=this.list;
+  step(dt,race){if(!this.n)return;this.time+=dt;const t=this.t,T=this.time,c=race?.car,ps=c?c.s:0,cars=this.cars=race?.racers??[],L=this.list;
     for(const v of L){const d=v.dir,two=soft(v.kind),g0=t.delta(v.s,ps);
       if(g0<-BEHIND||g0>AHEAD+160){if(c&&c.u>4||g0>0){this.place(v,AHEAD*(.80+.2*this.r()),ps);continue}}
       // speed: own pace, bends, whoever is in front, bus stops

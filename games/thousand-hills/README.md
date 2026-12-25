@@ -2,7 +2,12 @@
 
 A 3D racing game in Rwanda with two circuits: 6.1 km on the real streets of Kigali, and 5.8 km on a mountain road above Lake Kivu. It runs in the browser with WebGL 2, on computers and phones.
 
-- Race five rivals over two laps, or chase your own ghost lap in time trial
+- A career of 15 events with three stars each, tuning and paints to unlock, all saved in the browser
+- Six event types: race, rush hour through checkpoints, drift, elimination, duel and time trial with your own ghost
+- Ordinary traffic that keeps to the right: motos, bicycles, cars, buses that stop, trucks. Motos and bicycles always get out of the way
+- Skill points for drifts, near misses, overtakes, slipstreaming, clean corners and a well-timed start. Different skills in a row multiply the points, a hard knock ends the chain
+- Named rivals with their own habits, who block, attack and make mistakes
+- Dusk turns to night, or rain arrives, during some events
 - Four conditions: golden hour, midday, evening rain and night
 - Four cameras: chase, far chase, cockpit and bonnet
 - Keyboard, gamepad and touch controls
@@ -31,7 +36,9 @@ Then open http://localhost:8000. Opening `index.html` directly from disk does no
 | Pause | P or Esc | Start |
 
 On a phone the car accelerates by itself. Slide the left pad to steer and use the pedals on the right.
-Drifting and following another car closely fill the boost bar.
+Skills fill the boost bar. To drift, pull the handbrake as you turn in, then stay on the throttle.
+For a flying start, press the throttle (Boost on a phone) as the ring closes.
+Driving help, in the options, brakes for corners that are too fast and guides the steering. It is on by default on phones.
 
 ## Code
 
@@ -39,9 +46,12 @@ Drifting and following another car closely fill the boost bar.
 | --- | --- |
 | `js/main.js` | Start-up, menu, input, cameras, frame loop |
 | `js/race.js`, `js/physics.js`, `js/track.js` | Race rules, rivals, car physics, circuit. No rendering, tested in Node |
+| `js/events.js`, `js/score.js`, `js/career.js` | Event types and goals, skill points, career with stars, coins and tuning. No rendering |
+| `js/pilot.js` | Steering through traffic, driving help, and the driver that the tests use |
+| `js/gates.js` | Checkpoint flags and drift markers |
 | `js/world.js`, `js/road.js`, `js/flora.js` | Terrain, sky, lake, road, buildings, trees, grass |
 | `js/city.js` | Kigali: buildings, Convention Centre, street lamps, palms, roundabouts, city lights |
-| `js/traffic.js`, `js/street.js`, `js/signs.js` | Ordinary traffic, street life, signs and street furniture |
+| `js/traffic.js`, `js/street.js`, `js/signs.js` | Ordinary traffic (no rendering), street life, signs and street furniture |
 | `js/cars.js`, `js/post.js`, `js/audio.js` | Cars and particles, film-style image processing, synthesised sound |
 | `js/core.js`, `js/core-math.js` | Shared lighting, quality levels, file loading, maths |
 | `tools/` | Scripts that generated everything in `assets/`. `to_json.mjs` turns the binary models into the JSON the game loads |
@@ -51,6 +61,8 @@ Drifting and following another car closely fill the boost bar.
 ```
 node tests/physics.test.mjs kigali   # or kivu
 node tests/race.test.mjs kigali      # or kivu
+node tests/events.test.mjs kigali    # or kivu: traffic, scoring, every event type, driving help
+node tests/career.test.mjs kigali    # or kivu: every star can be reached, progress is saved
 node tests/assets.test.mjs
 node tests/play.test.mjs desktop   # also: trial, phone, landscape. Needs Playwright
 ```

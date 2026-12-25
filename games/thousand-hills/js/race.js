@@ -41,7 +41,8 @@ class Rival{
       const mx=clamp(410/Math.max(v,18)-v*v*.0006+(this.boosting?3.4:0)+tow*.5,.3,8.6)-9.81*this.p.grade;const a=clamp((tv-v)*2.6,-11.5,Math.max(mx,.4));this.acc=damp(this.acc,a,9,dt);this.v=Math.max(0,v+a*dt);
       const lt=clamp((want-this.lat)*1.5,-1,1)*Math.min(1+v*.075,5.4);this.lv=damp(this.lv,v<.5?0:lt,4.2,dt)}else{this.v=0;this.acc=0}
     this.lat+=this.lv*dt+this.kick*dt;this.kick*=Math.exp(-3*dt);const L=t.limit-1.0;if(Math.abs(this.lat)>L){this.lat=clamp(this.lat,-L,L);this.kick*=-.3;this.v*=1-dt}
-    this.yv+=(-this.yo*30-this.yv*7)*dt;this.yo+=this.yv*dt;const ds=this.v*dt;this.prog+=ds;this.s=t.wrapS(this.s+ds/(1-clamp(t.val(t.k,this.s)*this.lat,-.3,.3)));this.pose();
+    this.yv+=(-this.yo*30-this.yv*7)*dt;this.yo+=this.yv*dt;const ds=this.v*dt/(1-clamp(t.val(t.k,this.s)*this.lat,-.3,.3));this.prog+=ds;this.s=t.wrapS(this.s+ds);this.pose(); // distance along the centre line, so the order on the display is the order on the road
+    
     const ay=this.v*this.v*t.val(t.lk,this.s);this.ay=damp(this.ay??0,ay,6,dt);this.pitch=this.gp-this.acc*.0036;this.roll=this.gr-this.ay*.0040;this.steer=clamp(t.val(t.lk,this.s+4)*3.1+this.lv*.02,-.5,.5);this.brakeL=damp(this.brakeL,this.acc<-2?1:0,16,dt);for(let i=0;i<4;i++)this.wheelA[i]+=this.v/.384*dt;this.v2=this.v;this.lock=mist&&this.acc<-3?1:0}
 }
 export class Race{
