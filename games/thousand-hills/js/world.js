@@ -149,8 +149,14 @@ export class World{
       fragmentShader:/*glsl*/`varying vec3 vD;uniform float uDisk;${COMMON}
       void main(){vec3 d=normalize(vD);vec3 q=vec3(d.x,max(d.y,.0008),d.z);vec2 uv=skyUV(q);vec3 c=skyDec(textureLod(uSky,uv,0.).rgb);
         c=mix(c,fogCol(d),smoothstep(.045,-.01,d.y)*.85);float m=dot(d,uSunDir);float vis=clamp(dot(skyLod(uSunDir,3.),vec3(.33))/(uSkyGain*2.),0.,1.);
-        if(uStars>0.&&d.y>.01){vec3 a3=d*190.;vec3 ci=floor(a3);float st=0.;float r3=h12(ci.xy+ci.z*37.7);vec3 of=vec3(h12(ci.yz+3.1),h12(ci.zx+7.7),h12(ci.xy+9.2))*.6+.2;float ds=length(fract(a3)-of);st=step(.965,r3)*smoothstep(.16,.02,ds)*pow(fract(r3*91.7),3.)*(.75+.25*sin(uTime*3.+r3*900.));c+=vec3(.85,.92,1.)*st*1.6*uStars*smoothstep(.02,.35,d.y)*smoothstep(.10,.03,dot(c,vec3(.33)));}
-        c+=uSunCol*uDisk*(smoothstep(.99990,.99996,m)*26.+pow(max(m,0.),1800.)*.9+pow(max(m,0.),220.)*.09)*mix(.35,1.,vis);
+        if(uStars>0.&&d.y>.01){vec3 a3=d*190.;vec3 ci=floor(a3);float st=0.;float r3=h12(ci.xy+ci.z*37.7);vec3 of=vec3(h12(ci.yz+3.1),h12(ci.zx+7.7),h12(ci.xy+9.2))*.6+.2;float ds=length(fract(a3)-of);st=step(.945,r3)*smoothstep(.19,.02,ds)*(.12+1.6*pow(fract(r3*91.7),5.))*(.80+.20*sin(uTime*3.+r3*900.));
+          // the band of the Milky Way, dark at Kigali because of the lamps, clear over the lake
+          float mw=dot(d,vec3(.62,.12,-.775)),dk=uLamp>0.?.35:1.;mw=exp(-mw*mw*26.)*(.35+1.3*smoothstep(.40,.66,textureLod(uNoise,d.xz*.55+d.y*.4,0.).g*.6+textureLod(uNoise,d.zx*1.9+d.y,1.).b*.4));vec3 sc=mix(vec3(1.,.84,.66),vec3(.74,.86,1.),fract(r3*37.3));
+          c+=(sc*st*(1.7+2.2*mw)*(.5+.5*dk)+vec3(.80,.86,1.)*mw*.011*dk)*uStars*smoothstep(.02,.35,d.y)*smoothstep(.14,.04,dot(c,vec3(.33)));}
+        if(uStars>0.){ // the moon, three quarters full, a little larger than life
+          vec3 t=normalize(cross(uSunDir,vec3(0.,1.,0.))),b=cross(t,uSunDir);vec2 p=vec2(dot(d,t),dot(d,b))/.0125;float r=length(p)+step(m,0.)*9.;c+=vec3(.55,.70,1.)*uStars*(.030*exp(-r*.22)+.010*exp(-r*.045));
+          if(r<1.){vec3 n=vec3(p,sqrt(1.-r*r));float lit=smoothstep(-.06,.45,dot(n,vec3(-.66,.30,.69))),sea=textureLod(uNoise,p*.16+.23,1.).g*.65+textureLod(uNoise,p*.55+.6,0.).b*.35;c=mix(c,vec3(1.,.96,.88)*(.02+.80*lit*mix(.52,1.,smoothstep(.40,.56,sea))),smoothstep(1.,.90,r)*uStars*smoothstep(.30,.05,dot(c,vec3(.33))));}}
+        c+=uSunCol*uDisk*(1.-uStars)*(smoothstep(.99990,.99996,m)*26.+pow(max(m,0.),1800.)*.9+pow(max(m,0.),220.)*.09)*mix(.35,1.,vis);
         gl_FragColor=vec4(c,1.);}`});
     this.sky=new THREE.Mesh(g,m);this.sky.frustumCulled=false;this.sky.renderOrder=4;this.sky.layers.enable(LAYER_REFLECT);this.scene.add(this.sky)}
   /** Height of the far hills as drawn, for things placed outside the detailed map. */
